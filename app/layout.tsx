@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { Fraunces, Nunito_Sans } from "next/font/google";
 import { AppShell } from "@/components/layout/app-shell";
+import { TaskProvider } from "@/components/tasks/task-provider";
 import "./globals.css";
 
 const nunitoSans = Nunito_Sans({
@@ -32,7 +34,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${nunitoSans.variable} ${fraunces.variable} h-full antialiased`}
     >
       <body className="min-h-full">
-        <AppShell>{children}</AppShell>
+        <Suspense fallback={<div className="min-h-dvh bg-background" />}>
+          <TaskProvider>
+            <AppShell>{children}</AppShell>
+          </TaskProvider>
+        </Suspense>
       </body>
     </html>
   );

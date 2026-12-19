@@ -1,0 +1,131 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+import { useTasks } from "@/components/tasks/task-provider";
+import { AREAS, defaultRecurrence, type AreaName, type RecurrenceKind } from "@/lib/tasks";
+
+const RECURRENCE_OPTIONS: { kind: RecurrenceKind; label: string }[] = [
+  { kind: "once", label: "Once" },
+  { kind: "daily", label: "Daily" },
+  { kind: "weekly", label: "Weekly" },
+  { kind: "monthly", label: "Monthly" },
+  { kind: "custom", label: "Custom" },
+];
+
+export function AddTaskSheet() {
+  const { addOpen, setAddOpen, addTask } = useTasks();
+  const [title, setTitle] = useState("");
+  const [area, setArea] = useState<AreaName>("Health");
+  const [kind, setKind] = useState<RecurrenceKind>("once");
+  const [intervalDays, setIntervalDays] = useState(2);
+
+  if (!addOpen) {
+    return null;
+  }
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    const recurrence = defaultRecurrence(kind);
+    if (kind === "custom") {
+      recurrence.intervalDays = Math.max(1, intervalDays);
+    }
+    addTask({ title, area, recurrence });
+    setTitle("");
+    setKind("once");
+    setIntervalDays(2);
+  }
+
+  return (
+    <div className="fixed inset-0 z-30 flex items-end justify-center bg-ink/30 p-3 md:items-center">
+      <button
+        type="button"
+        aria-label="Close add task"
+        className="absolute inset-0"
+        onClick={() => setAddOpen(false)}
+      />
+      <form
+        onSubmit={onSubmit}
+        className="relative z-10 w-full max-w-md rounded-3xl border border-line bg-surface p-5 shadow-lg"
+      >
+        <h2 className="font-serif text-2xl">Add a task</h2>
+        <p className="mt-1 text-sm text-muted">Title and area are enough to start.</p>
+
+        <label className="mt-4 block text-sm font-semibold">
+          Title
+          <input
+            autoFocus
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            className="mt-1 w-full rounded-2xl border border-line bg-background px-3 py-2.5 font-normal"
+            placeholder="What needs doing?"
+          />
+        </label>
+
+        <label className="mt-3 block text-sm font-semibold">
+          Area
+          <select
+            value={area}
+            onChange={(event) => setArea(event.target.value as AreaName)}
+            className="mt-1 w-full rounded-2xl border border-line bg-background px-3 py-2.5 font-normal"
+          >
+            {AREAS.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <fieldset className="mt-3">
+          <legend className="text-sm font-semibold">Repeats</legend>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {RECURRENCE_OPTIONS.map((option) => (
+              <button
+                key={option.kind}
+                type="button"
+                onClick={() => setKind(option.kind)}
+                className={`rounded-full px-3 py-1.5 text-sm ${
+                  kind === option.kind
+                    ? "bg-green-700 text-white"
+                    : "bg-beige-100 text-ink"
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        {kind === "custom" ? (
+          <label className="mt-3 block text-sm font-semibold">
+            Every how many days?
+            <input
+              type="number"
+              min={1}
+              value={intervalDays}
+              onChange={(event) => setIntervalDays(Number(event.target.value))}
+              className="mt-1 w-full rounded-2xl border border-line bg-background px-3 py-2.5 font-normal"
+            />
+          </label>
+        ) : null}
+
+        <div className="mt-5 flex gap-2">
+          <button
+            type="button"
+            onClick={() => setAddOpen(false)}
+            className="flex-1 rounded-full border border-line px-4 py-2.5 text-sm font-semibold"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={!title.trim()}
+            className="flex-1 rounded-full bg-green-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+          >
+            Save task
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

@@ -1,0 +1,143 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+import { toLocalDate } from "@/lib/dates";
+import {
+  getServerTaskStoreSnapshot,
+  getTaskStoreSnapshot,
+  subscribeTaskStore,
+  updateTaskStore,
+} from "@/lib/task-store";
+import {
+  completionFor,
+  createId,
+  todayTasks,
+  type AreaName,
+  type Recurrence,
+  type Task,
+} from "@/lib/tasks";
+
+type AddTaskInput = {
+  title: string;
+  area: AreaName;
+  recurrence: Recurrence;
+};
+
+type TaskContextValue = {
+  today: string;
+  tasks: Task[];
+  addOpen: boolean;
+  setAddOpen: (open: boolean) => void;
+  addTask: (input: AddTaskInput) => void;
+  completeTask: (taskId: string) => void;
+  undoTask: (taskId: string) => void;
+  isCompleteToday: (taskId: string) => boolean;
+  isOverdue: (task: Task) => boolean;
+};
+
+const TaskContext = createContext<TaskContextValue | null>(null);
+
+export function TaskProvider({ children }: { children: ReactNode }) {
+  const store = useSyncExternalStore(
+    subscribeTaskStore,
+    getTaskStoreSnapshot,
+    getServerTaskStoreSnapshot,
+  );
+  const [addOpen, setAddOpen] = useState(false);
+  const today = toLocalDate();
+
+  const addTask = useCallback(
+    (input: AddTaskInput) => {
+      const title = input.title.trim();
+      if (!title) {
+        return;
+      }
+
+      const task: Task = {
+        id: createId(),
+        title,
+        area: input.area,
+        recurrence: input.recurrence,
+        startDate: today,
+        createdAt: new Date().toISOString(),
+      };
+
+      updateTaskStore((current) => ({ ...current, tasks: [task, ...current.tasks] }));
+      setAddOpen(false);
+    },
+    [today],
+  );
+
+  const completeTask = useCallback(
+    (taskId: string) => {
+      updateTaskStore((current) => {
+        if (completionFor(current.completions, taskId, today)) {
+          return current;
+        }
+
+        return {
+          ...current,
+          completions: [
+            {
+              id: createId(),
+              taskId,
+              completedAt: new Date().toISOString(),
+              completedOn: today,
+            },
+            ...current.completions,
+          ],
+        };
+      });
+    },
+    [today],
+  );
+
+  const undoTask = useCallback(
+    (taskId: string) => {
+      updateTaskStore((current) => ({
+        ...current,
+        completions: current.completions.filter(
+          (completion) => !(completion.taskId === taskId && completion.completedOn === today),
+        ),
+      }));
+    },
+    [today],
+  );
+
+  const value = useMemo<TaskContextValue>(
+    () => ({
+      today,
+      tasks: todayTasks(store, today),
+      addOpen,
+      setAddOpen,
+      addTask,
+      completeTask,
+      undoTask,
+      isCompleteToday: (taskId: string) =>
+        Boolean(completionFor(store.completions, taskId, today)),
+      isOverdue: (task: Task) =>
+        task.recurrence.kind === "once" &&
+        task.startDate < today &&
+        !store.completions.some((completion) => completion.taskId === task.id),
+    }),
+    [addOpen, addTask, completeTask, store, today, undoTask],
+  );
+
+  return <TaskContext.Provider value={value}>{children}</TaskContext.Provider>;
+}
+
+export function useTasks() {
+  const context = useContext(TaskContext);
+  if (!context) {
+    throw new Error("useTasks must be used within TaskProvider");
+  }
+  return context;
+}

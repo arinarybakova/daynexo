@@ -4,13 +4,14 @@ Personal, mobile-first life organiser. Phase 1 starts with a local web app that 
 
 ## Current state
 
-This repository has the app foundation and a responsive shell:
+This repository currently has:
 
 - Today, Planner, Progress, Areas, Settings
 - Green, beige, and purple tokens
+- Local task adding, completion, undo, and refresh persistence
 - Empty states with no sample statistics
 
-Task adding, calendar history, and local persistence are the next Phase 1 steps.
+Calendar history and backup export are the next Phase 1 steps.
 
 ## Run locally
 

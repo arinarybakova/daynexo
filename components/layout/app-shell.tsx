@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import { AddTaskButton } from "@/components/layout/add-task-button";
 import { BottomNav, SideNav } from "@/components/layout/nav-links";
+import { AddTaskSheet } from "@/components/tasks/add-task-sheet";
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
@@ -18,23 +20,17 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div>
               <p className="font-serif text-xl md:hidden">My Life</p>
               <p className="hidden text-sm text-muted md:block">
-                Phase 1 shell · local only
+                Phase 1 · local only
               </p>
             </div>
-            <button
-              type="button"
-              disabled
-              className="rounded-full bg-green-700 px-4 py-2 text-sm font-semibold text-white opacity-60"
-              title="Adding tasks comes in the next step"
-            >
-              + Add
-            </button>
+            <AddTaskButton />
           </header>
 
           <main className="flex-1 px-4 py-5 pb-28 md:px-8 md:pb-8">{children}</main>
         </div>
       </div>
       <BottomNav />
+      <AddTaskSheet />
     </div>
   );
 }
