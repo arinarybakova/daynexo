@@ -23,3 +23,38 @@ export function formatLongDate(value: string): string {
     month: "long",
   }).format(parseLocalDate(value));
 }
+
+export function formatMonthYear(value: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    month: "long",
+    year: "numeric",
+  }).format(parseLocalDate(value));
+}
+
+export function addMonths(value: string, amount: number): string {
+  const date = parseLocalDate(value);
+  date.setMonth(date.getMonth() + amount);
+  return toLocalDate(date);
+}
+
+export function startOfMonth(value: string): string {
+  const date = parseLocalDate(value);
+  return toLocalDate(new Date(date.getFullYear(), date.getMonth(), 1));
+}
+
+export function monthGrid(value: string): string[] {
+  const first = parseLocalDate(startOfMonth(value));
+  const mondayOffset = (first.getDay() + 6) % 7;
+  const gridStart = new Date(first);
+  gridStart.setDate(first.getDate() - mondayOffset);
+
+  return Array.from({ length: 42 }, (_, index) => {
+    const day = new Date(gridStart);
+    day.setDate(gridStart.getDate() + index);
+    return toLocalDate(day);
+  });
+}
+
+export function isSameMonth(date: string, month: string): boolean {
+  return date.slice(0, 7) === month.slice(0, 7);
+}

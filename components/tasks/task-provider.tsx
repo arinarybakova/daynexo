@@ -23,6 +23,7 @@ import {
   type AreaName,
   type Recurrence,
   type Task,
+  type TaskStore,
 } from "@/lib/tasks";
 
 type AddTaskInput = {
@@ -33,6 +34,7 @@ type AddTaskInput = {
 
 type TaskContextValue = {
   today: string;
+  store: TaskStore;
   tasks: Task[];
   addOpen: boolean;
   setAddOpen: (open: boolean) => void;
@@ -115,6 +117,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
   const value = useMemo<TaskContextValue>(
     () => ({
       today,
+      store,
       tasks: todayTasks(store, today),
       addOpen,
       setAddOpen,
