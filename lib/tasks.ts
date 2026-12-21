@@ -1,4 +1,4 @@
-import { daysBetween, parseLocalDate } from "@/lib/dates";
+import { addDays, daysBetween, daysInMonth, parseLocalDate } from "@/lib/dates";
 
 export const TASK_STORE_KEY = "my-life.tasks.v1";
 
@@ -25,6 +25,12 @@ export type Recurrence = {
 
 export type TaskStatus = "active" | "paused" | "archived";
 
+export type ScheduleRevision = {
+  fromDate: string;
+  recurrence: Recurrence;
+  startDate: string;
+};
+
 export type Task = {
   id: string;
   title: string;
@@ -35,6 +41,7 @@ export type Task = {
   status?: TaskStatus;
   pausedOn?: string;
   archivedOn?: string;
+  schedule?: ScheduleRevision[];
 };
 
 export type Completion = {
@@ -134,25 +141,90 @@ export function showsAsPlanned(task: Task, day: string, today: string): boolean 
   return day < today;
 }
 
+export function scheduleOf(task: Task): ScheduleRevision[] {
+  if (task.schedule && task.schedule.length > 0) {
+    return task.schedule;
+  }
+
+  return [
+    {
+      fromDate: task.startDate,
+      recurrence: task.recurrence,
+      startDate: task.startDate,
+    },
+  ];
+}
+
+export function revisionFor(task: Task, date: string): ScheduleRevision {
+  const schedule = scheduleOf(task);
+  let chosen = schedule[0];
+
+  for (const revision of schedule) {
+    if (revision.fromDate <= date) {
+      chosen = revision;
+    }
+  }
+
+  return chosen;
+}
+
+export function recurrenceChanged(left: Recurrence, right: Recurrence): boolean {
+  return (
+    left.kind !== right.kind ||
+    left.weekday !== right.weekday ||
+    left.monthDay !== right.monthDay ||
+    left.intervalDays !== right.intervalDays
+  );
+}
+
+export function withUpdatedSchedule(
+  task: Task,
+  recurrence: Recurrence,
+  today: string,
+): Pick<Task, "recurrence" | "schedule"> {
+  if (!recurrenceChanged(task.recurrence, recurrence)) {
+    return { recurrence: task.recurrence, schedule: task.schedule };
+  }
+
+  const previous = scheduleOf(task);
+  const startDate =
+    recurrence.kind === "custom" || recurrence.kind === "once" ? today : task.startDate;
+
+  return {
+    recurrence,
+    schedule: [
+      ...previous,
+      {
+        fromDate: today,
+        recurrence,
+        startDate,
+      },
+    ],
+  };
+}
+
 export function isDueOn(task: Task, date: string): boolean {
-  if (date < task.startDate) {
+  const revision = revisionFor(task, date);
+  if (date < revision.startDate || date < task.startDate) {
     return false;
   }
 
   const current = parseLocalDate(date);
 
-  switch (task.recurrence.kind) {
+  switch (revision.recurrence.kind) {
     case "once":
-      return date === task.startDate;
+      return date === revision.startDate;
     case "daily":
       return true;
     case "weekly":
-      return current.getDay() === task.recurrence.weekday;
-    case "monthly":
-      return current.getDate() === task.recurrence.monthDay;
+      return current.getDay() === revision.recurrence.weekday;
+    case "monthly": {
+      const dueDay = Math.min(revision.recurrence.monthDay, daysInMonth(date));
+      return current.getDate() === dueDay;
+    }
     case "custom": {
-      const interval = Math.max(1, task.recurrence.intervalDays);
-      return daysBetween(task.startDate, date) % interval === 0;
+      const interval = Math.max(1, revision.recurrence.intervalDays);
+      return daysBetween(revision.startDate, date) % interval === 0;
     }
   }
 }
@@ -169,10 +241,40 @@ export function completionFor(
 
 export function isOverdueOnce(task: Task, completions: Completion[], today: string): boolean {
   return (
-    task.recurrence.kind === "once" &&
+    revisionFor(task, today).recurrence.kind === "once" &&
     task.startDate < today &&
     !completions.some((completion) => completion.taskId === task.id)
   );
+}
+
+export function lastDueBefore(task: Task, today: string): string | null {
+  let cursor = addDays(today, -1);
+
+  while (cursor >= task.startDate) {
+    if (isDueOn(task, cursor)) {
+      return cursor;
+    }
+    cursor = addDays(cursor, -1);
+  }
+
+  return null;
+}
+
+export function isOverdue(task: Task, completions: Completion[], today: string): boolean {
+  if (!isActiveTask(task)) {
+    return false;
+  }
+
+  if (isOverdueOnce(task, completions, today)) {
+    return true;
+  }
+
+  if (revisionFor(task, today).recurrence.kind === "once") {
+    return false;
+  }
+
+  const lastDue = lastDueBefore(task, today);
+  return Boolean(lastDue && !completionFor(completions, task.id, lastDue));
 }
 
 export function todayTasks(store: TaskStore, today: string) {
@@ -185,7 +287,10 @@ export function todayTasks(store: TaskStore, today: string) {
       if (!isActiveTask(task)) {
         return false;
       }
-      return isDueOn(task, today) || isOverdueOnce(task, store.completions, today);
+      return (
+        isDueOn(task, today) ||
+        isOverdue(task, store.completions, today)
+      );
     })
     .sort((left, right) => {
       const leftDone = Number(Boolean(completionFor(store.completions, left.id, today)));
@@ -195,7 +300,9 @@ export function todayTasks(store: TaskStore, today: string) {
 }
 
 export function recurrenceLabel(task: Task, today: string): string {
-  switch (task.recurrence.kind) {
+  const recurrence = revisionFor(task, today).recurrence;
+
+  switch (recurrence.kind) {
     case "once":
       return task.startDate === today ? "Today" : "One-time";
     case "daily":
@@ -205,6 +312,6 @@ export function recurrenceLabel(task: Task, today: string): string {
     case "monthly":
       return "Monthly";
     case "custom":
-      return `Every ${task.recurrence.intervalDays} days`;
+      return `Every ${recurrence.intervalDays} days`;
   }
 }

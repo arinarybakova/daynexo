@@ -16,7 +16,7 @@ This repository currently has:
 - Backup export from Settings
 - Empty states with no sample statistics
 
-Restore of a backup file is later. Tags are later. Changing a repeat rule still uses the current rule for planned calendar days.
+Restore of a backup file is later. Tags are later. Monthly tasks due on the 29th to 31st use the last day of shorter months. A missed repeat shows once as overdue. Editing a repeat keeps earlier planned days on the old rule.
 
 On the iPhone, stay on the same Wi-Fi as this Mac and open the Mac’s local address on port 3001, for example `http://192.168.0.199:3001`. Safari can add My Life to the Home Screen.
 

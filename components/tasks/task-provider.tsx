@@ -19,7 +19,9 @@ import {
 import {
   completionFor,
   createId,
+  isOverdue as taskIsOverdue,
   todayTasks,
+  withUpdatedSchedule,
   type AreaName,
   type Recurrence,
   type Task,
@@ -105,27 +107,30 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     [today],
   );
 
-  const updateTask = useCallback((taskId: string, input: TaskInput) => {
-    const title = input.title.trim();
-    if (!title) {
-      return;
-    }
+  const updateTask = useCallback(
+    (taskId: string, input: TaskInput) => {
+      const title = input.title.trim();
+      if (!title) {
+        return;
+      }
 
-    updateTaskStore((current) => ({
-      ...current,
-      tasks: current.tasks.map((task) =>
-        task.id === taskId
-          ? {
-              ...task,
-              title,
-              area: input.area,
-              recurrence: input.recurrence,
-            }
-          : task,
-      ),
-    }));
-    setEditingTaskId(null);
-  }, []);
+      updateTaskStore((current) => ({
+        ...current,
+        tasks: current.tasks.map((task) =>
+          task.id === taskId
+            ? {
+                ...task,
+                title,
+                area: input.area,
+                ...withUpdatedSchedule(task, input.recurrence, today),
+              }
+            : task,
+        ),
+      }));
+      setEditingTaskId(null);
+    },
+    [today],
+  );
 
   const pauseTask = useCallback(
     (taskId: string) => {
@@ -235,10 +240,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
       undoTask,
       isCompleteToday: (taskId: string) =>
         Boolean(completionFor(store.completions, taskId, today)),
-      isOverdue: (task: Task) =>
-        task.recurrence.kind === "once" &&
-        task.startDate < today &&
-        !store.completions.some((completion) => completion.taskId === task.id),
+      isOverdue: (task: Task) => taskIsOverdue(task, store.completions, today),
     }),
     [
       addOpen,

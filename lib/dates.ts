@@ -16,6 +16,17 @@ export function daysBetween(start: string, end: string): number {
   return Math.round((endMs - startMs) / 86_400_000);
 }
 
+export function addDays(value: string, amount: number): string {
+  const date = parseLocalDate(value);
+  date.setDate(date.getDate() + amount);
+  return toLocalDate(date);
+}
+
+export function daysInMonth(value: string): number {
+  const date = parseLocalDate(value);
+  return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+}
+
 export function formatLongDate(value: string): string {
   return new Intl.DateTimeFormat("en-GB", {
     weekday: "long",

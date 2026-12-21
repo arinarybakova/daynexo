@@ -24,7 +24,7 @@ export function TodayBoard() {
       <PageHeading
         eyebrow="Today"
         title="What matters today"
-        body={`${formatLongDate(today)}. Only tasks due today, overdue one-time tasks, and today’s completions are shown.`}
+        body={`${formatLongDate(today)}. Tasks due today, one overdue item if a repeat was missed, and today’s completions are shown.`}
       />
 
       {tasks.length === 0 ? (
