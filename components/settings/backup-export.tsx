@@ -1,0 +1,49 @@
+"use client";
+
+import { useState } from "react";
+import { useTasks } from "@/components/tasks/task-provider";
+import { backupFilename, buildBackup } from "@/lib/backup";
+
+export function BackupExport() {
+  const { store } = useTasks();
+  const [message, setMessage] = useState("");
+
+  function exportBackup() {
+    const exportedAt = new Date().toISOString();
+    const backup = buildBackup(store, exportedAt);
+    const blob = new Blob([JSON.stringify(backup, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = backupFilename(exportedAt);
+    link.click();
+    URL.revokeObjectURL(url);
+    setMessage(
+      `Exported ${store.tasks.length} task${store.tasks.length === 1 ? "" : "s"} and ${store.completions.length} completion${store.completions.length === 1 ? "" : "s"}.`,
+    );
+  }
+
+  return (
+    <section className="rounded-3xl border border-line bg-surface p-5">
+      <h2 className="font-serif text-xl">Backup</h2>
+      <p className="mt-2 text-sm leading-6 text-muted">
+        Download a copy of the tasks and completion history saved on this device.
+        Restore is not in this first version.
+      </p>
+      <p className="mt-3 text-sm text-ink">
+        {store.tasks.length} task{store.tasks.length === 1 ? "" : "s"} ·{" "}
+        {store.completions.length} completion{store.completions.length === 1 ? "" : "s"}
+      </p>
+      <button
+        type="button"
+        onClick={exportBackup}
+        className="mt-4 rounded-full bg-green-700 px-4 py-2.5 text-sm font-semibold text-white"
+      >
+        Export backup
+      </button>
+      {message ? <p className="mt-3 text-sm text-green-700">{message}</p> : null}
+    </section>
+  );
+}

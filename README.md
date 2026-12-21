@@ -10,9 +10,10 @@ This repository currently has:
 - Green, beige, and purple tokens
 - Local task adding, completion, undo, and refresh persistence
 - Planner month calendar with planned and completed markers, day details, and area filters
+- Backup export from Settings
 - Empty states with no sample statistics
 
-Backup export is the next Phase 1 step.
+The remaining Phase 1 check is using the app on an iPhone. Restore is later.
 
 ## Run locally
 
