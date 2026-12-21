@@ -5,6 +5,7 @@ import { useTasks } from "@/components/tasks/task-provider";
 import {
   AREAS,
   defaultRecurrence,
+  taskStatus,
   type AreaName,
   type Recurrence,
   type RecurrenceKind,
@@ -40,7 +41,7 @@ function recurrenceFromForm(
 }
 
 function TaskForm({ task }: { task: Task | null }) {
-  const { addTask, updateTask, setAddOpen, stopEdit } = useTasks();
+  const { addTask, updateTask, pauseTask, archiveTask, setAddOpen, stopEdit } = useTasks();
   const [title, setTitle] = useState(task?.title ?? "");
   const [area, setArea] = useState<AreaName>(task?.area ?? "Health");
   const [kind, setKind] = useState<RecurrenceKind>(task?.recurrence.kind ?? "once");
@@ -162,6 +163,25 @@ function TaskForm({ task }: { task: Task | null }) {
             {editing ? "Save changes" : "Save task"}
           </button>
         </div>
+
+        {task && taskStatus(task) === "active" ? (
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              onClick={() => pauseTask(task.id)}
+              className="flex-1 rounded-full border border-line px-4 py-2.5 text-sm font-semibold"
+            >
+              Pause
+            </button>
+            <button
+              type="button"
+              onClick={() => archiveTask(task.id)}
+              className="flex-1 rounded-full border border-line px-4 py-2.5 text-sm font-semibold"
+            >
+              Archive
+            </button>
+          </div>
+        ) : null}
       </form>
     </div>
   );

@@ -43,6 +43,10 @@ type TaskContextValue = {
   stopEdit: () => void;
   addTask: (input: TaskInput) => void;
   updateTask: (taskId: string, input: TaskInput) => void;
+  pauseTask: (taskId: string) => void;
+  resumeTask: (taskId: string) => void;
+  archiveTask: (taskId: string) => void;
+  restoreTask: (taskId: string) => void;
   completeTask: (taskId: string) => void;
   undoTask: (taskId: string) => void;
   isCompleteToday: (taskId: string) => boolean;
@@ -92,6 +96,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
         recurrence: input.recurrence,
         startDate: today,
         createdAt: new Date().toISOString(),
+        status: "active",
       };
 
       updateTaskStore((current) => ({ ...current, tasks: [task, ...current.tasks] }));
@@ -120,6 +125,58 @@ export function TaskProvider({ children }: { children: ReactNode }) {
       ),
     }));
     setEditingTaskId(null);
+  }, []);
+
+  const pauseTask = useCallback(
+    (taskId: string) => {
+      updateTaskStore((current) => ({
+        ...current,
+        tasks: current.tasks.map((task) =>
+          task.id === taskId
+            ? { ...task, status: "paused", pausedOn: today, archivedOn: undefined }
+            : task,
+        ),
+      }));
+      setEditingTaskId(null);
+    },
+    [today],
+  );
+
+  const resumeTask = useCallback((taskId: string) => {
+    updateTaskStore((current) => ({
+      ...current,
+      tasks: current.tasks.map((task) =>
+        task.id === taskId
+          ? { ...task, status: "active", pausedOn: undefined, archivedOn: undefined }
+          : task,
+      ),
+    }));
+  }, []);
+
+  const archiveTask = useCallback(
+    (taskId: string) => {
+      updateTaskStore((current) => ({
+        ...current,
+        tasks: current.tasks.map((task) =>
+          task.id === taskId
+            ? { ...task, status: "archived", archivedOn: today }
+            : task,
+        ),
+      }));
+      setEditingTaskId(null);
+    },
+    [today],
+  );
+
+  const restoreTask = useCallback((taskId: string) => {
+    updateTaskStore((current) => ({
+      ...current,
+      tasks: current.tasks.map((task) =>
+        task.id === taskId
+          ? { ...task, status: "active", pausedOn: undefined, archivedOn: undefined }
+          : task,
+      ),
+    }));
   }, []);
 
   const completeTask = useCallback(
@@ -170,6 +227,10 @@ export function TaskProvider({ children }: { children: ReactNode }) {
       stopEdit,
       addTask,
       updateTask,
+      pauseTask,
+      resumeTask,
+      archiveTask,
+      restoreTask,
       completeTask,
       undoTask,
       isCompleteToday: (taskId: string) =>
@@ -182,8 +243,12 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     [
       addOpen,
       addTask,
+      archiveTask,
       completeTask,
       editingTask,
+      pauseTask,
+      restoreTask,
+      resumeTask,
       setAddOpen,
       startEdit,
       stopEdit,

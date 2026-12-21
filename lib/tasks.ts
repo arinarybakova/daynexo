@@ -23,6 +23,8 @@ export type Recurrence = {
   intervalDays: number;
 };
 
+export type TaskStatus = "active" | "paused" | "archived";
+
 export type Task = {
   id: string;
   title: string;
@@ -30,6 +32,9 @@ export type Task = {
   recurrence: Recurrence;
   startDate: string;
   createdAt: string;
+  status?: TaskStatus;
+  pausedOn?: string;
+  archivedOn?: string;
 };
 
 export type Completion = {
@@ -85,7 +90,7 @@ export function readStore(): TaskStore {
 
     const parsed = JSON.parse(raw) as TaskStore;
     return {
-      tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
+      tasks: Array.isArray(parsed.tasks) ? parsed.tasks.map(normalizeTask) : [],
       completions: Array.isArray(parsed.completions) ? parsed.completions : [],
     };
   } catch {
@@ -95,6 +100,38 @@ export function readStore(): TaskStore {
 
 export function writeStore(store: TaskStore) {
   window.localStorage.setItem(TASK_STORE_KEY, JSON.stringify(store));
+}
+
+export function normalizeTask(task: Task): Task {
+  return {
+    ...task,
+    status: task.status ?? "active",
+  };
+}
+
+export function taskStatus(task: Task): TaskStatus {
+  return task.status ?? "active";
+}
+
+export function isActiveTask(task: Task): boolean {
+  return taskStatus(task) === "active";
+}
+
+export function showsAsPlanned(task: Task, day: string, today: string): boolean {
+  if (!isDueOn(task, day)) {
+    return false;
+  }
+
+  if (isActiveTask(task)) {
+    return true;
+  }
+
+  const stoppedOn = task.archivedOn ?? task.pausedOn;
+  if (stoppedOn) {
+    return day < stoppedOn;
+  }
+
+  return day < today;
 }
 
 export function isDueOn(task: Task, date: string): boolean {
@@ -142,7 +179,13 @@ export function todayTasks(store: TaskStore, today: string) {
   return store.tasks
     .filter((task) => {
       const doneToday = Boolean(completionFor(store.completions, task.id, today));
-      return doneToday || isDueOn(task, today) || isOverdueOnce(task, store.completions, today);
+      if (doneToday) {
+        return true;
+      }
+      if (!isActiveTask(task)) {
+        return false;
+      }
+      return isDueOn(task, today) || isOverdueOnce(task, store.completions, today);
     })
     .sort((left, right) => {
       const leftDone = Number(Boolean(completionFor(store.completions, left.id, today)));

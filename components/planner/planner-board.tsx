@@ -16,6 +16,7 @@ import {
   AREAS,
   completionFor,
   isDueOn,
+  showsAsPlanned,
   type AreaName,
   type Task,
 } from "@/lib/tasks";
@@ -41,11 +42,13 @@ export function PlannerBoard() {
     for (const day of days) {
       map.set(
         day,
-        store.tasks.filter((task) => isDueOn(task, day) && matchesArea(task, area)),
+        store.tasks.filter(
+          (task) => showsAsPlanned(task, day, today) && matchesArea(task, area),
+        ),
       );
     }
     return map;
-  }, [area, days, store.tasks]);
+  }, [area, days, store.tasks, today]);
 
   const completedByDay = useMemo(() => {
     const map = new Map<string, Task[]>();

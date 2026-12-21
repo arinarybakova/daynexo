@@ -30,7 +30,7 @@ export function BackupExport() {
       <h2 className="font-serif text-xl">Backup</h2>
       <p className="mt-2 text-sm leading-6 text-muted">
         Download a copy of the tasks and completion history saved on this device.
-        Restore is not in this first version.
+        Importing a backup file is not in this version.
       </p>
       <p className="mt-3 text-sm text-ink">
         {store.tasks.length} task{store.tasks.length === 1 ? "" : "s"} ·{" "}
