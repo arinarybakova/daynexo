@@ -4,7 +4,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeading } from "@/components/ui/page-heading";
 import { useTasks } from "@/components/tasks/task-provider";
 import { formatLongDate } from "@/lib/dates";
-import { recurrenceLabel } from "@/lib/tasks";
+import { formatTags, recurrenceLabel } from "@/lib/tasks";
 
 export function TodayBoard() {
   const {
@@ -66,6 +66,7 @@ export function TodayBoard() {
                     <p className="mt-1 text-sm text-muted">
                       {task.area} · {recurrenceLabel(task, today)}
                       {overdue ? " · Overdue" : ""}
+                      {formatTags(task) ? ` · ${formatTags(task)}` : ""}
                     </p>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-2">

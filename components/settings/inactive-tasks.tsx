@@ -2,7 +2,7 @@
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { useTasks } from "@/components/tasks/task-provider";
-import { taskStatus } from "@/lib/tasks";
+import { formatTags, taskStatus } from "@/lib/tasks";
 
 export function InactiveTasks() {
   const { store, resumeTask, restoreTask } = useTasks();
@@ -29,7 +29,10 @@ export function InactiveTasks() {
               >
                 <div>
                   <p className="font-semibold">{task.title}</p>
-                  <p className="text-sm text-muted">{task.area}</p>
+                  <p className="text-sm text-muted">
+                    {task.area}
+                    {formatTags(task) ? ` · ${formatTags(task)}` : ""}
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -62,7 +65,10 @@ export function InactiveTasks() {
               >
                 <div>
                   <p className="font-semibold">{task.title}</p>
-                  <p className="text-sm text-muted">{task.area}</p>
+                  <p className="text-sm text-muted">
+                    {task.area}
+                    {formatTags(task) ? ` · ${formatTags(task)}` : ""}
+                  </p>
                 </div>
                 <button
                   type="button"

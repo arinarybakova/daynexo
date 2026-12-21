@@ -42,6 +42,7 @@ export type Task = {
   pausedOn?: string;
   archivedOn?: string;
   schedule?: ScheduleRevision[];
+  tags?: string[];
 };
 
 export type Completion = {
@@ -109,10 +110,41 @@ export function writeStore(store: TaskStore) {
   window.localStorage.setItem(TASK_STORE_KEY, JSON.stringify(store));
 }
 
+export function parseTags(value: string): string[] {
+  const seen = new Set<string>();
+  const tags: string[] = [];
+
+  for (const part of value.split(",")) {
+    const tag = part.trim();
+    if (!tag) {
+      continue;
+    }
+
+    const key = tag.toLowerCase();
+    if (seen.has(key)) {
+      continue;
+    }
+
+    seen.add(key);
+    tags.push(tag);
+  }
+
+  return tags;
+}
+
+export function taskTags(task: Task): string[] {
+  return Array.isArray(task.tags) ? parseTags(task.tags.join(",")) : [];
+}
+
+export function formatTags(task: Task): string {
+  return taskTags(task).join(" · ");
+}
+
 export function normalizeTask(task: Task): Task {
   return {
     ...task,
     status: task.status ?? "active",
+    tags: taskTags(task),
   };
 }
 

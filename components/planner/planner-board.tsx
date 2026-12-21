@@ -16,6 +16,7 @@ import {
   AREAS,
   completionFor,
   isDueOn,
+  formatTags,
   showsAsPlanned,
   type AreaName,
   type Task,
@@ -196,6 +197,7 @@ export function PlannerBoard() {
                     <p className="mt-1 text-sm text-muted">
                       {task.area} · Planned for this day
                       {doneOnThisDay ? " · Also completed this day" : ""}
+                      {formatTags(task) ? ` · ${formatTags(task)}` : ""}
                     </p>
                     <div className="mt-2 flex gap-3">
                       <button
@@ -247,6 +249,7 @@ export function PlannerBoard() {
                   <p className="mt-1 text-sm text-muted">
                     {task.area} · Completed on this day
                     {isDueOn(task, selected) ? "" : " · Planned for another day"}
+                    {formatTags(task) ? ` · ${formatTags(task)}` : ""}
                   </p>
                 </li>
               ))}

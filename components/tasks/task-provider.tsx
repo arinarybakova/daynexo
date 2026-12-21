@@ -32,6 +32,7 @@ type TaskInput = {
   title: string;
   area: AreaName;
   recurrence: Recurrence;
+  tags: string[];
 };
 
 type TaskContextValue = {
@@ -99,6 +100,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
         startDate: today,
         createdAt: new Date().toISOString(),
         status: "active",
+        tags: input.tags,
       };
 
       updateTaskStore((current) => ({ ...current, tasks: [task, ...current.tasks] }));
@@ -122,6 +124,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
                 ...task,
                 title,
                 area: input.area,
+                tags: input.tags,
                 ...withUpdatedSchedule(task, input.recurrence, today),
               }
             : task,

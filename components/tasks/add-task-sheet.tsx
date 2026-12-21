@@ -5,7 +5,9 @@ import { useTasks } from "@/components/tasks/task-provider";
 import {
   AREAS,
   defaultRecurrence,
+  parseTags,
   taskStatus,
+  taskTags,
   type AreaName,
   type Recurrence,
   type RecurrenceKind,
@@ -46,6 +48,7 @@ function TaskForm({ task }: { task: Task | null }) {
   const [area, setArea] = useState<AreaName>(task?.area ?? "Health");
   const [kind, setKind] = useState<RecurrenceKind>(task?.recurrence.kind ?? "once");
   const [intervalDays, setIntervalDays] = useState(task?.recurrence.intervalDays ?? 2);
+  const [tags, setTags] = useState(task ? taskTags(task).join(", ") : "");
   const editing = Boolean(task);
 
   function close() {
@@ -59,14 +62,16 @@ function TaskForm({ task }: { task: Task | null }) {
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     const recurrence = recurrenceFromForm(kind, intervalDays, new Date(), task?.recurrence);
+    const nextTags = parseTags(tags);
     if (task) {
-      updateTask(task.id, { title, area, recurrence });
+      updateTask(task.id, { title, area, recurrence, tags: nextTags });
     } else {
-      addTask({ title, area, recurrence });
+      addTask({ title, area, recurrence, tags: nextTags });
     }
     setTitle("");
     setKind("once");
     setIntervalDays(2);
+    setTags("");
   }
 
   return (
@@ -85,7 +90,7 @@ function TaskForm({ task }: { task: Task | null }) {
         <p className="mt-1 text-sm text-muted">
           {editing
             ? "Title, area, and repeat can change. Past completions stay as they were."
-            : "Title and area are enough to start."}
+            : "Title and area are enough to start. Tags are optional."}
         </p>
 
         <label className="mt-4 block text-sm font-semibold">
@@ -112,6 +117,16 @@ function TaskForm({ task }: { task: Task | null }) {
               </option>
             ))}
           </select>
+        </label>
+
+        <label className="mt-3 block text-sm font-semibold">
+          Tags
+          <input
+            value={tags}
+            onChange={(event) => setTags(event.target.value)}
+            className="mt-1 w-full rounded-2xl border border-line bg-background px-3 py-2.5 font-normal"
+            placeholder="Optional, separated by commas"
+          />
         </label>
 
         <fieldset className="mt-3">
