@@ -2,7 +2,14 @@
 
 import { FormEvent, useState } from "react";
 import { useTasks } from "@/components/tasks/task-provider";
-import { AREAS, defaultRecurrence, type AreaName, type RecurrenceKind } from "@/lib/tasks";
+import {
+  AREAS,
+  defaultRecurrence,
+  type AreaName,
+  type Recurrence,
+  type RecurrenceKind,
+  type Task,
+} from "@/lib/tasks";
 
 const RECURRENCE_OPTIONS: { kind: RecurrenceKind; label: string }[] = [
   { kind: "once", label: "Once" },
@@ -12,24 +19,50 @@ const RECURRENCE_OPTIONS: { kind: RecurrenceKind; label: string }[] = [
   { kind: "custom", label: "Custom" },
 ];
 
-export function AddTaskSheet() {
-  const { addOpen, setAddOpen, addTask } = useTasks();
-  const [title, setTitle] = useState("");
-  const [area, setArea] = useState<AreaName>("Health");
-  const [kind, setKind] = useState<RecurrenceKind>("once");
-  const [intervalDays, setIntervalDays] = useState(2);
+function recurrenceFromForm(
+  kind: RecurrenceKind,
+  intervalDays: number,
+  today: Date,
+  current?: Recurrence,
+): Recurrence {
+  if (current && current.kind === kind) {
+    if (kind === "custom") {
+      return { ...current, intervalDays: Math.max(1, intervalDays) };
+    }
+    return current;
+  }
 
-  if (!addOpen) {
-    return null;
+  const recurrence = defaultRecurrence(kind, today);
+  if (kind === "custom") {
+    recurrence.intervalDays = Math.max(1, intervalDays);
+  }
+  return recurrence;
+}
+
+function TaskForm({ task }: { task: Task | null }) {
+  const { addTask, updateTask, setAddOpen, stopEdit } = useTasks();
+  const [title, setTitle] = useState(task?.title ?? "");
+  const [area, setArea] = useState<AreaName>(task?.area ?? "Health");
+  const [kind, setKind] = useState<RecurrenceKind>(task?.recurrence.kind ?? "once");
+  const [intervalDays, setIntervalDays] = useState(task?.recurrence.intervalDays ?? 2);
+  const editing = Boolean(task);
+
+  function close() {
+    if (editing) {
+      stopEdit();
+      return;
+    }
+    setAddOpen(false);
   }
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    const recurrence = defaultRecurrence(kind);
-    if (kind === "custom") {
-      recurrence.intervalDays = Math.max(1, intervalDays);
+    const recurrence = recurrenceFromForm(kind, intervalDays, new Date(), task?.recurrence);
+    if (task) {
+      updateTask(task.id, { title, area, recurrence });
+    } else {
+      addTask({ title, area, recurrence });
     }
-    addTask({ title, area, recurrence });
     setTitle("");
     setKind("once");
     setIntervalDays(2);
@@ -39,16 +72,20 @@ export function AddTaskSheet() {
     <div className="fixed inset-0 z-30 flex items-end justify-center bg-ink/30 p-3 md:items-center">
       <button
         type="button"
-        aria-label="Close add task"
+        aria-label={editing ? "Close edit task" : "Close add task"}
         className="absolute inset-0"
-        onClick={() => setAddOpen(false)}
+        onClick={close}
       />
       <form
         onSubmit={onSubmit}
         className="relative z-10 w-full max-w-md rounded-3xl border border-line bg-surface p-5 shadow-lg"
       >
-        <h2 className="font-serif text-2xl">Add a task</h2>
-        <p className="mt-1 text-sm text-muted">Title and area are enough to start.</p>
+        <h2 className="font-serif text-2xl">{editing ? "Edit task" : "Add a task"}</h2>
+        <p className="mt-1 text-sm text-muted">
+          {editing
+            ? "Title, area, and repeat can change. Past completions stay as they were."
+            : "Title and area are enough to start."}
+        </p>
 
         <label className="mt-4 block text-sm font-semibold">
           Title
@@ -112,7 +149,7 @@ export function AddTaskSheet() {
         <div className="mt-5 flex gap-2">
           <button
             type="button"
-            onClick={() => setAddOpen(false)}
+            onClick={close}
             className="flex-1 rounded-full border border-line px-4 py-2.5 text-sm font-semibold"
           >
             Cancel
@@ -122,10 +159,20 @@ export function AddTaskSheet() {
             disabled={!title.trim()}
             className="flex-1 rounded-full bg-green-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
           >
-            Save task
+            {editing ? "Save changes" : "Save task"}
           </button>
         </div>
       </form>
     </div>
   );
+}
+
+export function AddTaskSheet() {
+  const { addOpen, editingTask } = useTasks();
+
+  if (!addOpen && !editingTask) {
+    return null;
+  }
+
+  return <TaskForm key={editingTask?.id ?? "new"} task={editingTask} />;
 }

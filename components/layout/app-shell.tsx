@@ -20,7 +20,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div>
               <p className="font-serif text-xl md:hidden">My Life</p>
               <p className="hidden text-sm text-muted md:block">
-                Phase 1 · local only
+                Local only
               </p>
             </div>
             <AddTaskButton />

@@ -9,12 +9,13 @@ This repository currently has:
 - Today, Planner, Progress, Areas, Settings
 - Green, beige, and purple tokens
 - Local task adding, completion, undo, and refresh persistence
+- Task editing for title, area, and repeat
 - Completed Today tasks move to the bottom of the list
 - Planner month calendar with planned and completed markers, day details, and area filters
 - Backup export from Settings
 - Empty states with no sample statistics
 
-The remaining Phase 1 check is using the app on an iPhone. Restore is later.
+Restore is later. Tags, pause, and archive are later Phase 2 work. Changing a repeat rule still uses the current rule for planned calendar days.
 
 On the iPhone, stay on the same Wi-Fi as this Mac and open the Mac’s local address on port 3001, for example `http://192.168.0.199:3001`. Safari can add My Life to the Home Screen.
 

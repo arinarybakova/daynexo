@@ -26,7 +26,7 @@ import {
   type TaskStore,
 } from "@/lib/tasks";
 
-type AddTaskInput = {
+type TaskInput = {
   title: string;
   area: AreaName;
   recurrence: Recurrence;
@@ -37,8 +37,12 @@ type TaskContextValue = {
   store: TaskStore;
   tasks: Task[];
   addOpen: boolean;
+  editingTask: Task | null;
   setAddOpen: (open: boolean) => void;
-  addTask: (input: AddTaskInput) => void;
+  startEdit: (taskId: string) => void;
+  stopEdit: () => void;
+  addTask: (input: TaskInput) => void;
+  updateTask: (taskId: string, input: TaskInput) => void;
   completeTask: (taskId: string) => void;
   undoTask: (taskId: string) => void;
   isCompleteToday: (taskId: string) => boolean;
@@ -53,11 +57,29 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     getTaskStoreSnapshot,
     getServerTaskStoreSnapshot,
   );
-  const [addOpen, setAddOpen] = useState(false);
+  const [addOpen, setAddOpenState] = useState(false);
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const today = toLocalDate();
+  const editingTask = store.tasks.find((task) => task.id === editingTaskId) ?? null;
+
+  const setAddOpen = useCallback((open: boolean) => {
+    setAddOpenState(open);
+    if (open) {
+      setEditingTaskId(null);
+    }
+  }, []);
+
+  const startEdit = useCallback((taskId: string) => {
+    setAddOpenState(false);
+    setEditingTaskId(taskId);
+  }, []);
+
+  const stopEdit = useCallback(() => {
+    setEditingTaskId(null);
+  }, []);
 
   const addTask = useCallback(
-    (input: AddTaskInput) => {
+    (input: TaskInput) => {
       const title = input.title.trim();
       if (!title) {
         return;
@@ -73,10 +95,32 @@ export function TaskProvider({ children }: { children: ReactNode }) {
       };
 
       updateTaskStore((current) => ({ ...current, tasks: [task, ...current.tasks] }));
-      setAddOpen(false);
+      setAddOpenState(false);
     },
     [today],
   );
+
+  const updateTask = useCallback((taskId: string, input: TaskInput) => {
+    const title = input.title.trim();
+    if (!title) {
+      return;
+    }
+
+    updateTaskStore((current) => ({
+      ...current,
+      tasks: current.tasks.map((task) =>
+        task.id === taskId
+          ? {
+              ...task,
+              title,
+              area: input.area,
+              recurrence: input.recurrence,
+            }
+          : task,
+      ),
+    }));
+    setEditingTaskId(null);
+  }, []);
 
   const completeTask = useCallback(
     (taskId: string) => {
@@ -120,8 +164,12 @@ export function TaskProvider({ children }: { children: ReactNode }) {
       store,
       tasks: todayTasks(store, today),
       addOpen,
+      editingTask,
       setAddOpen,
+      startEdit,
+      stopEdit,
       addTask,
+      updateTask,
       completeTask,
       undoTask,
       isCompleteToday: (taskId: string) =>
@@ -131,7 +179,19 @@ export function TaskProvider({ children }: { children: ReactNode }) {
         task.startDate < today &&
         !store.completions.some((completion) => completion.taskId === task.id),
     }),
-    [addOpen, addTask, completeTask, store, today, undoTask],
+    [
+      addOpen,
+      addTask,
+      completeTask,
+      editingTask,
+      setAddOpen,
+      startEdit,
+      stopEdit,
+      store,
+      today,
+      undoTask,
+      updateTask,
+    ],
   );
 
   return <TaskContext.Provider value={value}>{children}</TaskContext.Provider>;

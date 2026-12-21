@@ -14,6 +14,7 @@ export function TodayBoard() {
     isCompleteToday,
     isOverdue,
     setAddOpen,
+    startEdit,
     today,
   } = useTasks();
   const doneCount = tasks.filter((task) => isCompleteToday(task.id)).length;
@@ -67,15 +68,25 @@ export function TodayBoard() {
                       {overdue ? " · Overdue" : ""}
                     </p>
                   </div>
-                  {done ? (
+                  <div className="flex shrink-0 flex-col items-end gap-2">
                     <button
                       type="button"
-                      onClick={() => undoTask(task.id)}
+                      onClick={() => startEdit(task.id)}
+                      aria-label={`Edit ${task.title}`}
                       className="text-sm font-semibold text-green-700"
                     >
-                      Undo
+                      Edit
                     </button>
-                  ) : null}
+                    {done ? (
+                      <button
+                        type="button"
+                        onClick={() => undoTask(task.id)}
+                        className="text-sm font-semibold text-green-700"
+                      >
+                        Undo
+                      </button>
+                    ) : null}
+                  </div>
                 </li>
               );
             })}

@@ -29,7 +29,7 @@ function matchesArea(task: Task | undefined, filter: AreaFilter) {
 }
 
 export function PlannerBoard() {
-  const { store, today, completeTask, undoTask } = useTasks();
+  const { store, today, completeTask, undoTask, startEdit } = useTasks();
   const [month, setMonth] = useState(startOfMonth(today));
   const [selected, setSelected] = useState(today);
   const [area, setArea] = useState<AreaFilter>("All");
@@ -194,17 +194,27 @@ export function PlannerBoard() {
                       {task.area} · Planned for this day
                       {doneOnThisDay ? " · Also completed this day" : ""}
                     </p>
-                    {canToggle ? (
+                    <div className="mt-2 flex gap-3">
                       <button
                         type="button"
-                        onClick={() =>
-                          doneOnThisDay ? undoTask(task.id) : completeTask(task.id)
-                        }
-                        className="mt-2 text-sm font-semibold text-green-700"
+                        onClick={() => startEdit(task.id)}
+                        aria-label={`Edit ${task.title}`}
+                        className="text-sm font-semibold text-green-700"
                       >
-                        {doneOnThisDay ? "Undo" : "Complete"}
+                        Edit
                       </button>
-                    ) : null}
+                      {canToggle ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            doneOnThisDay ? undoTask(task.id) : completeTask(task.id)
+                          }
+                          className="text-sm font-semibold text-green-700"
+                        >
+                          {doneOnThisDay ? "Undo" : "Complete"}
+                        </button>
+                      ) : null}
+                    </div>
                   </li>
                 );
               })}
