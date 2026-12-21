@@ -12,11 +12,11 @@ This repository currently has:
 - Task editing for title, area, repeat, and optional tags
 - Pause and archive, with resume and restore in Settings
 - Completed Today tasks move to the bottom of the list
-- Planner month calendar with planned and completed markers, day details, and area filters
+- Planner month calendar with planned and completed markers, day details, and area, tag, status, and search filters
 - Backup export from Settings
 - Empty states with no sample statistics
 
-Restore of a backup file is later. Tag filters are later. Monthly tasks due on the 29th to 31st use the last day of shorter months. A missed repeat shows once as overdue. Editing a repeat keeps earlier planned days on the old rule.
+Restore of a backup file is later. Week and agenda views are later. Monthly tasks due on the 29th to 31st use the last day of shorter months. A missed repeat shows once as overdue. Editing a repeat keeps earlier planned days on the old rule.
 
 On the iPhone, stay on the same Wi-Fi as this Mac and open the Mac’s local address on port 3001, for example `http://192.168.0.199:3001`. Safari can add My Life to the Home Screen.
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeading } from "@/components/ui/page-heading";
 import { useTasks } from "@/components/tasks/task-provider";
@@ -18,6 +18,7 @@ import {
   isDueOn,
   formatTags,
   showsAsPlanned,
+  taskTags,
   type AreaName,
   type Task,
 } from "@/lib/tasks";
@@ -25,9 +26,27 @@ import {
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 type AreaFilter = "All" | AreaName;
+type StatusFilter = "All" | "Planned" | "Completed" | "Overdue";
 
 function matchesArea(task: Task | undefined, filter: AreaFilter) {
   return filter === "All" || task?.area === filter;
+}
+
+function matchesTag(task: Task | undefined, filter: string) {
+  if (filter === "All" || !task) {
+    return filter === "All";
+  }
+
+  return taskTags(task).some((tag) => tag.toLowerCase() === filter.toLowerCase());
+}
+
+function matchesSearch(task: Task | undefined, query: string) {
+  if (!task) {
+    return false;
+  }
+
+  const needle = query.trim().toLowerCase();
+  return needle.length === 0 || task.title.toLowerCase().includes(needle);
 }
 
 export function PlannerBoard() {
@@ -35,21 +54,54 @@ export function PlannerBoard() {
   const [month, setMonth] = useState(startOfMonth(today));
   const [selected, setSelected] = useState(today);
   const [area, setArea] = useState<AreaFilter>("All");
+  const [tag, setTag] = useState("All");
+  const [status, setStatus] = useState<StatusFilter>("All");
+  const [search, setSearch] = useState("");
 
   const days = useMemo(() => monthGrid(month), [month]);
+  const availableTags = useMemo(() => {
+    const tags = new Set<string>();
+    for (const task of store.tasks) {
+      for (const item of taskTags(task)) {
+        tags.add(item);
+      }
+    }
+    return ["All", ...Array.from(tags).sort((left, right) => left.localeCompare(right))];
+  }, [store.tasks]);
+  const filtersActive =
+    area !== "All" || tag !== "All" || status !== "All" || search.trim().length > 0;
+
+  const matchesTask = useCallback(
+    (task: Task | undefined) =>
+      matchesArea(task, area) && matchesTag(task, tag) && matchesSearch(task, search),
+    [area, search, tag],
+  );
+
+  function resetFilters() {
+    setArea("All");
+    setTag("All");
+    setStatus("All");
+    setSearch("");
+  }
 
   const plannedByDay = useMemo(() => {
     const map = new Map<string, Task[]>();
     for (const day of days) {
-      map.set(
-        day,
-        store.tasks.filter(
-          (task) => showsAsPlanned(task, day, today) && matchesArea(task, area),
-        ),
+      const planned = store.tasks.filter(
+        (task) => showsAsPlanned(task, day, today) && matchesTask(task),
       );
+      const visible =
+        status === "Completed"
+          ? []
+          : status === "Overdue"
+            ? day < today
+              ? planned.filter((task) => !completionFor(store.completions, task.id, day))
+              : []
+            : planned;
+      map.set(day, visible);
     }
     return map;
-  }, [area, days, store.tasks, today]);
+  }, [days, matchesTask, status, store.completions, store.tasks, today]);
 
   const completedByDay = useMemo(() => {
     const map = new Map<string, Task[]>();
@@ -57,11 +109,11 @@ export function PlannerBoard() {
       const completed = store.completions
         .filter((completion) => completion.completedOn === day)
         .map((completion) => store.tasks.find((task) => task.id === completion.taskId))
-        .filter((task): task is Task => Boolean(task) && matchesArea(task, area));
-      map.set(day, completed);
+        .filter((task): task is Task => matchesTask(task));
+      map.set(day, status === "Planned" || status === "Overdue" ? [] : completed);
     }
     return map;
-  }, [area, days, store.completions, store.tasks]);
+  }, [days, matchesTask, status, store.completions, store.tasks]);
 
   const selectedPlanned = plannedByDay.get(selected) ?? [];
   const selectedCompleted = completedByDay.get(selected) ?? [];
@@ -74,19 +126,74 @@ export function PlannerBoard() {
         body="Planned dates and completion dates stay separate. Choose a day to see what was due and what was done."
       />
 
-      <div className="mb-4 flex flex-wrap gap-2">
-        {(["All", ...AREAS] as AreaFilter[]).map((item) => (
-          <button
-            key={item}
-            type="button"
-            onClick={() => setArea(item)}
-            className={`rounded-full px-3 py-1.5 text-sm ${
-              area === item ? "bg-green-700 text-white" : "bg-beige-100 text-ink"
-            }`}
-          >
-            {item}
-          </button>
-        ))}
+      <div className="mb-4 space-y-3">
+        <div className="flex flex-wrap gap-2">
+          {(["All", ...AREAS] as AreaFilter[]).map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => setArea(item)}
+              className={`rounded-full px-3 py-1.5 text-sm ${
+                area === item ? "bg-green-700 text-white" : "bg-beige-100 text-ink"
+              }`}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {(["All", "Planned", "Completed", "Overdue"] as StatusFilter[]).map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => setStatus(item)}
+              className={`rounded-full px-3 py-1.5 text-sm ${
+                status === item ? "bg-green-700 text-white" : "bg-beige-100 text-ink"
+              }`}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+
+        {availableTags.length > 1 ? (
+          <div className="flex flex-wrap gap-2">
+            {availableTags.map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => setTag(item)}
+                className={`rounded-full px-3 py-1.5 text-sm ${
+                  tag === item ? "bg-purple-600 text-white" : "bg-purple-100 text-ink"
+                }`}
+              >
+                {item === "All" ? "All tags" : item}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <label className="min-w-0 flex-1 text-sm font-semibold">
+            Search
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Task name"
+              className="mt-1 w-full rounded-2xl border border-line bg-surface px-3 py-2.5 font-normal"
+            />
+          </label>
+          {filtersActive ? (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="self-end rounded-full border border-line px-4 py-2.5 text-sm font-semibold"
+            >
+              Reset filters
+            </button>
+          ) : null}
+        </div>
       </div>
 
       <section className="rounded-3xl border border-line bg-surface p-4">
