@@ -13,6 +13,7 @@ import {
   endOfMonth,
   formatLongDate,
   formatMonthYear,
+  formatRecordedAt,
   formatWeekRange,
   isSameMonth,
   monthGrid,
@@ -624,7 +625,7 @@ export function PlannerBoard() {
             <ul className="mt-2 space-y-2">
               {selectedPlanned.map((task) => {
                 const doneOnThisDay = Boolean(completionFor(store.completions, task.id, selected));
-                const canToggle = selected === today;
+                const canCorrect = selected <= today;
                 return (
                   <li
                     key={`planned-${task.id}`}
@@ -645,15 +646,23 @@ export function PlannerBoard() {
                       >
                         Edit
                       </button>
-                      {canToggle ? (
+                      {canCorrect ? (
                         <button
                           type="button"
                           onClick={() =>
-                            doneOnThisDay ? undoTask(task.id) : completeTask(task.id)
+                            doneOnThisDay
+                              ? undoTask(task.id, selected)
+                              : completeTask(task.id, selected)
                           }
                           className="text-sm font-semibold text-green-700"
                         >
-                          {doneOnThisDay ? "Undo" : "Complete"}
+                          {doneOnThisDay
+                            ? selected === today
+                              ? "Undo"
+                              : "Remove completion"
+                            : selected === today
+                              ? "Complete"
+                              : "Mark done"}
                         </button>
                       ) : null}
                     </div>
@@ -677,19 +686,37 @@ export function PlannerBoard() {
             </div>
           ) : (
             <ul className="mt-2 space-y-2">
-              {selectedCompleted.map((task) => (
-                <li
-                  key={`completed-${task.id}`}
-                  className="rounded-3xl border border-line bg-surface p-4"
-                >
-                  <p className="font-semibold">{task.title}</p>
-                  <p className="mt-1 text-sm text-muted">
-                    {task.area} · Completed on this day
-                    {isDueOn(task, selected) ? "" : " · Planned for another day"}
-                    {formatTags(task) ? ` · ${formatTags(task)}` : ""}
-                  </p>
-                </li>
-              ))}
+              {selectedCompleted.map((task) => {
+                const canCorrect = selected <= today;
+                const completion = completionFor(store.completions, task.id, selected);
+                return (
+                  <li
+                    key={`completed-${task.id}`}
+                    className="rounded-3xl border border-line bg-surface p-4"
+                  >
+                    <p className="font-semibold">{task.title}</p>
+                    <p className="mt-1 text-sm text-muted">
+                      {task.area} · Completed on this day
+                      {isDueOn(task, selected) ? "" : " · Planned for another day"}
+                      {formatTags(task) ? ` · ${formatTags(task)}` : ""}
+                      {completion && selected < today
+                        ? ` · Recorded ${formatRecordedAt(completion.completedAt)}`
+                        : ""}
+                    </p>
+                    {canCorrect ? (
+                      <div className="mt-2 flex gap-3">
+                        <button
+                          type="button"
+                          onClick={() => undoTask(task.id, selected)}
+                          className="text-sm font-semibold text-green-700"
+                        >
+                          {selected === today ? "Undo" : "Remove completion"}
+                        </button>
+                      </div>
+                    ) : null}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
@@ -719,8 +746,8 @@ function AgendaList({
   completions: { taskId: string; completedOn: string; completedAt: string }[];
   onSelectDay: (day: string) => void;
   onEdit: (taskId: string) => void;
-  onComplete: (taskId: string) => void;
-  onUndo: (taskId: string) => void;
+  onComplete: (taskId: string, date: string) => void;
+  onUndo: (taskId: string, date: string) => void;
 }) {
   const activeDays = days
     .filter((day) => {
@@ -763,6 +790,7 @@ function AgendaList({
               const doneOnThisDay = completions.some(
                 (completion) => completion.taskId === task.id && completion.completedOn === day,
               );
+              const canCorrect = day <= today;
               return (
                 <article
                   key={`agenda-planned-${day}-${task.id}`}
@@ -783,13 +811,21 @@ function AgendaList({
                     >
                       Edit
                     </button>
-                    {day === today ? (
+                    {canCorrect ? (
                       <button
                         type="button"
-                        onClick={() => (doneOnThisDay ? onUndo(task.id) : onComplete(task.id))}
+                        onClick={() =>
+                          doneOnThisDay ? onUndo(task.id, day) : onComplete(task.id, day)
+                        }
                         className="text-sm font-semibold text-green-700"
                       >
-                        {doneOnThisDay ? "Undo" : "Complete"}
+                        {doneOnThisDay
+                          ? day === today
+                            ? "Undo"
+                            : "Remove completion"
+                          : day === today
+                            ? "Complete"
+                            : "Mark done"}
                       </button>
                     ) : null}
                   </div>
@@ -798,18 +834,38 @@ function AgendaList({
             })}
             {completed
               .filter((task) => !planned.some((item) => item.id === task.id))
-              .map((task) => (
-                <article
-                  key={`agenda-completed-${day}-${task.id}`}
-                  className="rounded-3xl border border-line bg-surface p-4"
-                >
-                  <p className="font-semibold">{task.title}</p>
-                  <p className="mt-1 text-sm text-muted">
-                    {task.area} · Completed on this day
-                    {formatTags(task) ? ` · ${formatTags(task)}` : ""}
-                  </p>
-                </article>
-              ))}
+              .map((task) => {
+                const canCorrect = day <= today;
+                const completion = completions.find(
+                  (item) => item.taskId === task.id && item.completedOn === day,
+                );
+                return (
+                  <article
+                    key={`agenda-completed-${day}-${task.id}`}
+                    className="rounded-3xl border border-line bg-surface p-4"
+                  >
+                    <p className="font-semibold">{task.title}</p>
+                    <p className="mt-1 text-sm text-muted">
+                      {task.area} · Completed on this day
+                      {formatTags(task) ? ` · ${formatTags(task)}` : ""}
+                      {completion && day < today
+                        ? ` · Recorded ${formatRecordedAt(completion.completedAt)}`
+                        : ""}
+                    </p>
+                    {canCorrect ? (
+                      <div className="mt-2">
+                        <button
+                          type="button"
+                          onClick={() => onUndo(task.id, day)}
+                          className="text-sm font-semibold text-green-700"
+                        >
+                          {day === today ? "Undo" : "Remove completion"}
+                        </button>
+                      </div>
+                    ) : null}
+                  </article>
+                );
+              })}
           </section>
         );
       })}

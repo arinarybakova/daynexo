@@ -50,8 +50,8 @@ type TaskContextValue = {
   resumeTask: (taskId: string) => void;
   archiveTask: (taskId: string) => void;
   restoreTask: (taskId: string) => void;
-  completeTask: (taskId: string) => void;
-  undoTask: (taskId: string) => void;
+  completeTask: (taskId: string, date?: string) => void;
+  undoTask: (taskId: string, date?: string) => void;
   isCompleteToday: (taskId: string) => boolean;
   isOverdue: (task: Task) => boolean;
 };
@@ -188,9 +188,13 @@ export function TaskProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const completeTask = useCallback(
-    (taskId: string) => {
+    (taskId: string, date = today) => {
+      if (date > today) {
+        return;
+      }
+
       updateTaskStore((current) => {
-        if (completionFor(current.completions, taskId, today)) {
+        if (completionFor(current.completions, taskId, date)) {
           return current;
         }
 
@@ -201,7 +205,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
               id: createId(),
               taskId,
               completedAt: new Date().toISOString(),
-              completedOn: today,
+              completedOn: date,
             },
             ...current.completions,
           ],
@@ -212,11 +216,15 @@ export function TaskProvider({ children }: { children: ReactNode }) {
   );
 
   const undoTask = useCallback(
-    (taskId: string) => {
+    (taskId: string, date = today) => {
+      if (date > today) {
+        return;
+      }
+
       updateTaskStore((current) => ({
         ...current,
         completions: current.completions.filter(
-          (completion) => !(completion.taskId === taskId && completion.completedOn === today),
+          (completion) => !(completion.taskId === taskId && completion.completedOn === date),
         ),
       }));
     },
