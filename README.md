@@ -9,6 +9,7 @@ This repository currently has:
 - Today, Planner, Progress, Areas, Settings
 - Green, beige, and purple tokens
 - Local task adding, completion, undo, and refresh persistence
+- Completed Today tasks move to the bottom of the list
 - Planner month calendar with planned and completed markers, day details, and area filters
 - Backup export from Settings
 - Empty states with no sample statistics

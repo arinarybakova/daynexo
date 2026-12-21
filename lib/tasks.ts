@@ -126,10 +126,16 @@ export function isOverdueOnce(task: Task, completions: Completion[], today: stri
 }
 
 export function todayTasks(store: TaskStore, today: string) {
-  return store.tasks.filter((task) => {
-    const doneToday = Boolean(completionFor(store.completions, task.id, today));
-    return doneToday || isDueOn(task, today) || isOverdueOnce(task, store.completions, today);
-  });
+  return store.tasks
+    .filter((task) => {
+      const doneToday = Boolean(completionFor(store.completions, task.id, today));
+      return doneToday || isDueOn(task, today) || isOverdueOnce(task, store.completions, today);
+    })
+    .sort((left, right) => {
+      const leftDone = Number(Boolean(completionFor(store.completions, left.id, today)));
+      const rightDone = Number(Boolean(completionFor(store.completions, right.id, today)));
+      return leftDone - rightDone;
+    });
 }
 
 export function recurrenceLabel(task: Task, today: string): string {
