@@ -6,12 +6,17 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeading } from "@/components/ui/page-heading";
 import { useTasks } from "@/components/tasks/task-provider";
 import {
+  addDays,
   addMonths,
+  daysBetween,
+  daysInRange,
   formatLongDate,
   formatMonthYear,
+  formatWeekRange,
   isSameMonth,
   monthGrid,
   startOfMonth,
+  startOfWeek,
 } from "@/lib/dates";
 import {
   AREAS,
@@ -28,7 +33,7 @@ const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 type AreaFilter = "All" | AreaName;
 type StatusFilter = "All" | "Planned" | "Completed" | "Overdue";
-type PlannerView = "Month" | "Agenda";
+type PlannerView = "Month" | "Week" | "Agenda";
 
 function areaFromParam(value: string | null): AreaFilter {
   return AREAS.includes(value as AreaName) ? (value as AreaName) : "All";
@@ -60,6 +65,7 @@ export function PlannerBoard() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [month, setMonth] = useState(startOfMonth(today));
+  const [weekStart, setWeekStart] = useState(startOfWeek(today));
   const [selected, setSelected] = useState(today);
   const [view, setView] = useState<PlannerView>("Month");
   const [area, setArea] = useState<AreaFilter>(areaFromParam(searchParams.get("area")));
@@ -68,6 +74,14 @@ export function PlannerBoard() {
   const [search, setSearch] = useState("");
 
   const days = useMemo(() => monthGrid(month), [month]);
+  const weekDays = useMemo(
+    () => daysInRange(weekStart, addDays(weekStart, 6)),
+    [weekStart],
+  );
+  const mappedDays = useMemo(
+    () => Array.from(new Set([...days, ...weekDays])),
+    [days, weekDays],
+  );
   const availableTags = useMemo(() => {
     const tags = new Set<string>();
     for (const task of store.tasks) {
@@ -107,7 +121,7 @@ export function PlannerBoard() {
 
   const plannedByDay = useMemo(() => {
     const map = new Map<string, Task[]>();
-    for (const day of days) {
+    for (const day of mappedDays) {
       const planned = store.tasks.filter(
         (task) => showsAsPlanned(task, day, today) && matchesTask(task),
       );
@@ -122,11 +136,11 @@ export function PlannerBoard() {
       map.set(day, visible);
     }
     return map;
-  }, [days, matchesTask, status, store.completions, store.tasks, today]);
+  }, [mappedDays, matchesTask, status, store.completions, store.tasks, today]);
 
   const completedByDay = useMemo(() => {
     const map = new Map<string, Task[]>();
-    for (const day of days) {
+    for (const day of mappedDays) {
       const completed = store.completions
         .filter((completion) => completion.completedOn === day)
         .map((completion) => store.tasks.find((task) => task.id === completion.taskId))
@@ -134,10 +148,27 @@ export function PlannerBoard() {
       map.set(day, status === "Planned" || status === "Overdue" ? [] : completed);
     }
     return map;
-  }, [days, matchesTask, status, store.completions, store.tasks]);
+  }, [mappedDays, matchesTask, status, store.completions, store.tasks]);
 
   const selectedPlanned = plannedByDay.get(selected) ?? [];
   const selectedCompleted = completedByDay.get(selected) ?? [];
+
+  function chooseView(next: PlannerView) {
+    setView(next);
+    if (next === "Week") {
+      setWeekStart(startOfWeek(selected));
+    }
+    if (next === "Month" || next === "Agenda") {
+      setMonth(startOfMonth(selected));
+    }
+  }
+
+  function shiftWeek(amount: number) {
+    const nextStart = addDays(weekStart, amount * 7);
+    const weekdayOffset = Math.min(6, Math.max(0, daysBetween(weekStart, selected)));
+    setWeekStart(nextStart);
+    setSelected(addDays(nextStart, weekdayOffset));
+  }
 
   return (
     <>
@@ -218,11 +249,11 @@ export function PlannerBoard() {
       </div>
 
       <div className="mb-4 flex flex-wrap gap-2">
-        {(["Month", "Agenda"] as PlannerView[]).map((item) => (
+        {(["Month", "Week", "Agenda"] as PlannerView[]).map((item) => (
           <button
             key={item}
             type="button"
-            onClick={() => setView(item)}
+            onClick={() => chooseView(item)}
             className={`rounded-full px-3 py-1.5 text-sm ${
               view === item ? "bg-green-700 text-white" : "bg-beige-100 text-ink"
             }`}
@@ -232,7 +263,82 @@ export function PlannerBoard() {
         ))}
       </div>
 
-      {view === "Agenda" ? (
+      {view === "Week" ? (
+        <section className="rounded-3xl border border-line bg-surface p-4">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => shiftWeek(-1)}
+              className="rounded-full border border-line px-3 py-1.5 text-sm font-semibold"
+            >
+              Previous
+            </button>
+            <h2 className="text-center font-serif text-xl">{formatWeekRange(weekStart)}</h2>
+            <button
+              type="button"
+              onClick={() => shiftWeek(1)}
+              className="rounded-full border border-line px-3 py-1.5 text-sm font-semibold"
+            >
+              Next
+            </button>
+          </div>
+
+          <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-muted">
+            {WEEKDAYS.map((day) => (
+              <div key={day} className="py-1">
+                {day}
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-1 grid grid-cols-7 gap-1">
+            {weekDays.map((day) => {
+              const planned = plannedByDay.get(day) ?? [];
+              const completed = completedByDay.get(day) ?? [];
+              const isSelected = day === selected;
+              const isToday = day === today;
+
+              return (
+                <button
+                  key={day}
+                  type="button"
+                  onClick={() => setSelected(day)}
+                  aria-label={formatLongDate(day)}
+                  aria-pressed={isSelected}
+                  className={`min-h-16 rounded-2xl px-1 py-2 text-sm ${
+                    isSelected ? "bg-green-700 text-white" : "bg-background text-ink"
+                  }`}
+                >
+                  <span className={`block ${isToday && !isSelected ? "font-bold text-green-700" : ""}`}>
+                    {Number(day.slice(8))}
+                  </span>
+                  <span className="mt-1 flex justify-center gap-1">
+                    {planned.length > 0 ? (
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          isSelected ? "bg-white" : "bg-purple-600"
+                        }`}
+                        title={`${planned.length} planned`}
+                      />
+                    ) : null}
+                    {completed.length > 0 ? (
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          isSelected ? "bg-beige-100" : "bg-green-700"
+                        }`}
+                        title={`${completed.length} completed`}
+                      />
+                    ) : null}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-3 text-xs text-muted">
+            Purple marks a planned task. Green marks a completion.
+          </p>
+        </section>
+      ) : view === "Agenda" ? (
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-3">
             <button
@@ -348,7 +454,7 @@ export function PlannerBoard() {
       </section>
       )}
 
-      {view === "Month" ? (
+      {view === "Month" || view === "Week" ? (
       <section className="mt-5 space-y-4">
         <h2 className="font-serif text-2xl">{formatLongDate(selected)}</h2>
 

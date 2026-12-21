@@ -42,6 +42,28 @@ export function formatMonthYear(value: string): string {
   }).format(parseLocalDate(value));
 }
 
+export function formatWeekRange(start: string): string {
+  const end = addDays(start, 6);
+  const startDate = parseLocalDate(start);
+  const endDate = parseLocalDate(end);
+
+  if (start.slice(0, 7) === end.slice(0, 7)) {
+    return `${startDate.getDate()}–${endDate.getDate()} ${formatMonthYear(start)}`;
+  }
+
+  const startLabel = new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(startDate);
+  const endLabel = new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(endDate);
+  return `${startLabel} – ${endLabel}`;
+}
+
 export function addMonths(value: string, amount: number): string {
   const date = parseLocalDate(value);
   date.setMonth(date.getMonth() + amount);
