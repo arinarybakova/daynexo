@@ -16,6 +16,8 @@ This repository currently has:
 
 The remaining Phase 1 check is using the app on an iPhone. Restore is later.
 
+On the iPhone, stay on the same Wi-Fi as this Mac and open the Mac’s local address on port 3001, for example `http://192.168.0.199:3001`. Safari can add My Life to the Home Screen.
+
 ## Run locally
 
 ```bash

@@ -18,6 +18,12 @@ const fraunces = Fraunces({
 export const metadata: Metadata = {
   title: "My Life",
   description: "A calm, mobile-first place to organise real life.",
+  applicationName: "My Life",
+  appleWebApp: {
+    capable: true,
+    title: "My Life",
+    statusBarStyle: "default",
+  },
 };
 
 export const viewport: Viewport = {
