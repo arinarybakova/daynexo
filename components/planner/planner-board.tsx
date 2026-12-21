@@ -36,6 +36,7 @@ type AreaFilter = "All" | AreaName;
 type StatusFilter = "All" | "Planned" | "Completed" | "Overdue";
 type PlannerView = "Month" | "Week" | "Agenda";
 type RangeFilter = "All dates" | "This week" | "This month" | "Custom";
+type SortOrder = "Newest first" | "Oldest first";
 
 function dayInRange(day: string, from: string, to: string) {
   if (from && to && from > to) {
@@ -43,6 +44,41 @@ function dayInRange(day: string, from: string, to: string) {
   }
 
   return (!from || day >= from) && (!to || day <= to);
+}
+
+function compareByDirection(left: string, right: string, sort: SortOrder) {
+  const result = left.localeCompare(right);
+  return sort === "Newest first" ? -result : result;
+}
+
+function sortTasksForDay(
+  tasks: Task[],
+  day: string,
+  sort: SortOrder,
+  completions: { taskId: string; completedOn: string; completedAt: string }[],
+) {
+  return tasks.slice().sort((left, right) => {
+    const leftDone = completions.find(
+      (completion) => completion.taskId === left.id && completion.completedOn === day,
+    );
+    const rightDone = completions.find(
+      (completion) => completion.taskId === right.id && completion.completedOn === day,
+    );
+
+    if (leftDone && rightDone) {
+      const byTime = compareByDirection(leftDone.completedAt, rightDone.completedAt, sort);
+      if (byTime !== 0) {
+        return byTime;
+      }
+    }
+
+    const byCreated = compareByDirection(left.createdAt, right.createdAt, sort);
+    if (byCreated !== 0) {
+      return byCreated;
+    }
+
+    return left.title.localeCompare(right.title);
+  });
 }
 
 function areaFromParam(value: string | null): AreaFilter {
@@ -85,6 +121,7 @@ export function PlannerBoard() {
   const [range, setRange] = useState<RangeFilter>("All dates");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
+  const [sort, setSort] = useState<SortOrder>("Newest first");
 
   const days = useMemo(() => monthGrid(month), [month]);
   const weekDays = useMemo(
@@ -195,8 +232,18 @@ export function PlannerBoard() {
     return map;
   }, [mappedDays, matchesTask, rangeBounds, status, store.completions, store.tasks]);
 
-  const selectedPlanned = plannedByDay.get(selected) ?? [];
-  const selectedCompleted = completedByDay.get(selected) ?? [];
+  const selectedPlanned = sortTasksForDay(
+    plannedByDay.get(selected) ?? [],
+    selected,
+    sort,
+    store.completions,
+  );
+  const selectedCompleted = sortTasksForDay(
+    completedByDay.get(selected) ?? [],
+    selected,
+    sort,
+    store.completions,
+  );
 
   function chooseView(next: PlannerView) {
     setView(next);
@@ -313,6 +360,21 @@ export function PlannerBoard() {
             ) : null}
           </div>
         ) : null}
+
+        <div className="flex flex-wrap gap-2">
+          {(["Newest first", "Oldest first"] as SortOrder[]).map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => setSort(item)}
+              className={`rounded-full px-3 py-1.5 text-sm ${
+                sort === item ? "bg-green-700 text-white" : "bg-beige-100 text-ink"
+              }`}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
 
         <div className="flex flex-col gap-2 sm:flex-row">
           <label className="min-w-0 flex-1 text-sm font-semibold">
@@ -448,6 +510,7 @@ export function PlannerBoard() {
           <AgendaList
             days={days.filter((day) => isSameMonth(day, month))}
             today={today}
+            sort={sort}
             plannedByDay={plannedByDay}
             completedByDay={completedByDay}
             completions={store.completions}
@@ -639,6 +702,7 @@ export function PlannerBoard() {
 function AgendaList({
   days,
   today,
+  sort,
   plannedByDay,
   completedByDay,
   completions,
@@ -649,19 +713,23 @@ function AgendaList({
 }: {
   days: string[];
   today: string;
+  sort: SortOrder;
   plannedByDay: Map<string, Task[]>;
   completedByDay: Map<string, Task[]>;
-  completions: { taskId: string; completedOn: string }[];
+  completions: { taskId: string; completedOn: string; completedAt: string }[];
   onSelectDay: (day: string) => void;
   onEdit: (taskId: string) => void;
   onComplete: (taskId: string) => void;
   onUndo: (taskId: string) => void;
 }) {
-  const activeDays = days.filter((day) => {
-    const planned = plannedByDay.get(day) ?? [];
-    const completed = completedByDay.get(day) ?? [];
-    return planned.length > 0 || completed.length > 0;
-  });
+  const activeDays = days
+    .filter((day) => {
+      const planned = plannedByDay.get(day) ?? [];
+      const completed = completedByDay.get(day) ?? [];
+      return planned.length > 0 || completed.length > 0;
+    })
+    .slice()
+    .sort((left, right) => compareByDirection(left, right, sort));
 
   if (activeDays.length === 0) {
     return (
@@ -675,8 +743,13 @@ function AgendaList({
   return (
     <div className="space-y-5">
       {activeDays.map((day) => {
-        const planned = plannedByDay.get(day) ?? [];
-        const completed = completedByDay.get(day) ?? [];
+        const planned = sortTasksForDay(plannedByDay.get(day) ?? [], day, sort, completions);
+        const completed = sortTasksForDay(
+          completedByDay.get(day) ?? [],
+          day,
+          sort,
+          completions,
+        );
         return (
           <section key={day} className="space-y-2">
             <button
