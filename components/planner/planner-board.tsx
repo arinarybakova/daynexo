@@ -10,6 +10,7 @@ import {
   addMonths,
   daysBetween,
   daysInRange,
+  endOfMonth,
   formatLongDate,
   formatMonthYear,
   formatWeekRange,
@@ -34,6 +35,15 @@ const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 type AreaFilter = "All" | AreaName;
 type StatusFilter = "All" | "Planned" | "Completed" | "Overdue";
 type PlannerView = "Month" | "Week" | "Agenda";
+type RangeFilter = "All dates" | "This week" | "This month" | "Custom";
+
+function dayInRange(day: string, from: string, to: string) {
+  if (from && to && from > to) {
+    return false;
+  }
+
+  return (!from || day >= from) && (!to || day <= to);
+}
 
 function areaFromParam(value: string | null): AreaFilter {
   return AREAS.includes(value as AreaName) ? (value as AreaName) : "All";
@@ -72,6 +82,9 @@ export function PlannerBoard() {
   const [tag, setTag] = useState("All");
   const [status, setStatus] = useState<StatusFilter>("All");
   const [search, setSearch] = useState("");
+  const [range, setRange] = useState<RangeFilter>("All dates");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
 
   const days = useMemo(() => monthGrid(month), [month]);
   const weekDays = useMemo(
@@ -91,8 +104,28 @@ export function PlannerBoard() {
     }
     return ["All", ...Array.from(tags).sort((left, right) => left.localeCompare(right))];
   }, [store.tasks]);
+  const rangeBounds = useMemo(() => {
+    if (range === "This week") {
+      const start = startOfWeek(today);
+      return { from: start, to: addDays(start, 6) };
+    }
+
+    if (range === "This month") {
+      return { from: startOfMonth(today), to: endOfMonth(today) };
+    }
+
+    if (range === "Custom") {
+      return { from: fromDate, to: toDate };
+    }
+
+    return { from: "", to: "" };
+  }, [fromDate, range, toDate, today]);
   const filtersActive =
-    area !== "All" || tag !== "All" || status !== "All" || search.trim().length > 0;
+    area !== "All" ||
+    tag !== "All" ||
+    status !== "All" ||
+    search.trim().length > 0 ||
+    range !== "All dates";
 
   const matchesTask = useCallback(
     (task: Task | undefined) =>
@@ -117,6 +150,9 @@ export function PlannerBoard() {
     setTag("All");
     setStatus("All");
     setSearch("");
+    setRange("All dates");
+    setFromDate("");
+    setToDate("");
   }
 
   const plannedByDay = useMemo(() => {
@@ -126,17 +162,19 @@ export function PlannerBoard() {
         (task) => showsAsPlanned(task, day, today) && matchesTask(task),
       );
       const visible =
-        status === "Completed"
+        !dayInRange(day, rangeBounds.from, rangeBounds.to)
           ? []
-          : status === "Overdue"
-            ? day < today
-              ? planned.filter((task) => !completionFor(store.completions, task.id, day))
-              : []
-            : planned;
+          : status === "Completed"
+            ? []
+            : status === "Overdue"
+              ? day < today
+                ? planned.filter((task) => !completionFor(store.completions, task.id, day))
+                : []
+              : planned;
       map.set(day, visible);
     }
     return map;
-  }, [mappedDays, matchesTask, status, store.completions, store.tasks, today]);
+  }, [mappedDays, matchesTask, rangeBounds, status, store.completions, store.tasks, today]);
 
   const completedByDay = useMemo(() => {
     const map = new Map<string, Task[]>();
@@ -145,10 +183,17 @@ export function PlannerBoard() {
         .filter((completion) => completion.completedOn === day)
         .map((completion) => store.tasks.find((task) => task.id === completion.taskId))
         .filter((task): task is Task => matchesTask(task));
-      map.set(day, status === "Planned" || status === "Overdue" ? [] : completed);
+      map.set(
+        day,
+        !dayInRange(day, rangeBounds.from, rangeBounds.to) ||
+          status === "Planned" ||
+          status === "Overdue"
+          ? []
+          : completed,
+      );
     }
     return map;
-  }, [mappedDays, matchesTask, status, store.completions, store.tasks]);
+  }, [mappedDays, matchesTask, rangeBounds, status, store.completions, store.tasks]);
 
   const selectedPlanned = plannedByDay.get(selected) ?? [];
   const selectedCompleted = completedByDay.get(selected) ?? [];
@@ -223,6 +268,49 @@ export function PlannerBoard() {
                 {item === "All" ? "All tags" : item}
               </button>
             ))}
+          </div>
+        ) : null}
+
+        <div className="flex flex-wrap gap-2">
+          {(["All dates", "This week", "This month", "Custom"] as RangeFilter[]).map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => setRange(item)}
+              className={`rounded-full px-3 py-1.5 text-sm ${
+                range === item ? "bg-green-700 text-white" : "bg-beige-100 text-ink"
+              }`}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+
+        {range === "Custom" ? (
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label className="text-sm font-semibold">
+              From
+              <input
+                type="date"
+                value={fromDate}
+                onChange={(event) => setFromDate(event.target.value)}
+                className="mt-1 w-full rounded-2xl border border-line bg-surface px-3 py-2.5 font-normal"
+              />
+            </label>
+            <label className="text-sm font-semibold">
+              To
+              <input
+                type="date"
+                value={toDate}
+                onChange={(event) => setToDate(event.target.value)}
+                className="mt-1 w-full rounded-2xl border border-line bg-surface px-3 py-2.5 font-normal"
+              />
+            </label>
+            {fromDate && toDate && fromDate > toDate ? (
+              <p className="text-sm text-muted sm:col-span-2">
+                From date is after To date, so no days match.
+              </p>
+            ) : null}
           </div>
         ) : null}
 

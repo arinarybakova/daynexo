@@ -75,6 +75,11 @@ export function startOfMonth(value: string): string {
   return toLocalDate(new Date(date.getFullYear(), date.getMonth(), 1));
 }
 
+export function endOfMonth(value: string): string {
+  const start = startOfMonth(value);
+  return `${start.slice(0, 8)}${String(daysInMonth(start)).padStart(2, "0")}`;
+}
+
 export function startOfWeek(value: string): string {
   const date = parseLocalDate(value);
   const mondayOffset = (date.getDay() + 6) % 7;
