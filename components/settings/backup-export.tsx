@@ -26,7 +26,7 @@ export function BackupExport() {
   }
 
   return (
-    <section className="rounded-3xl border border-line bg-surface p-5">
+    <section className="surface-card rounded-3xl p-5">
       <h2 className="font-serif text-xl">Backup</h2>
       <p className="mt-2 text-sm leading-6 text-muted">
         Download a copy of the tasks and completion history saved on this device.

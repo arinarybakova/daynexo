@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AreaIcon } from "@/components/ui/area-icon";
 import { PageHeading } from "@/components/ui/page-heading";
 import { useTasks } from "@/components/tasks/task-provider";
 import { LIFE_AREAS } from "@/lib/navigation";
@@ -28,14 +29,19 @@ export function AreasBoard() {
             <li key={area.name}>
               <Link
                 href={`/planner?area=${encodeURIComponent(area.name)}`}
-                className="block rounded-3xl border border-line bg-surface px-4 py-4"
+                className="surface-card block rounded-3xl px-4 py-4 transition-transform hover:-translate-y-0.5"
               >
-                <p className="font-semibold">{area.name}</p>
-                <p className="mt-1 text-sm text-muted">{area.hint}</p>
-                <p className="mt-3 text-sm text-ink">
-                  {tasks.length} active {tasks.length === 1 ? "task" : "tasks"}
-                  {due > 0 ? ` · ${due} on Today` : ""}
-                </p>
+                <div className="flex items-start gap-3">
+                  <AreaIcon area={area.name} />
+                  <div className="min-w-0">
+                    <p className="font-semibold">{area.name}</p>
+                    <p className="mt-1 text-sm text-muted">{area.hint}</p>
+                    <p className="mt-3 text-sm text-ink">
+                      {tasks.length} active {tasks.length === 1 ? "task" : "tasks"}
+                      {due > 0 ? ` · ${due} on Today` : ""}
+                    </p>
+                  </div>
+                </div>
               </Link>
             </li>
           );

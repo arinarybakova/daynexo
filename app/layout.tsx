@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Fraunces, Nunito_Sans } from "next/font/google";
 import { AppShell } from "@/components/layout/app-shell";
+import { ProfileProvider } from "@/components/profile/profile-provider";
 import { TaskProvider } from "@/components/tasks/task-provider";
 import "./globals.css";
 
@@ -41,9 +42,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full">
         <Suspense fallback={<div className="min-h-dvh bg-background" />}>
-          <TaskProvider>
-            <AppShell>{children}</AppShell>
-          </TaskProvider>
+          <ProfileProvider>
+            <TaskProvider>
+              <AppShell>{children}</AppShell>
+            </TaskProvider>
+          </ProfileProvider>
         </Suspense>
       </body>
     </html>

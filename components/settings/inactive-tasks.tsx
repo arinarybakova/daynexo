@@ -10,8 +10,8 @@ export function InactiveTasks() {
   const archived = store.tasks.filter((task) => taskStatus(task) === "archived");
 
   return (
-    <section className="mt-4 space-y-4">
-      <div className="rounded-3xl border border-line bg-surface p-5">
+    <section className="space-y-4">
+      <div className="surface-card rounded-3xl p-5">
         <h2 className="font-serif text-xl">Paused</h2>
         <p className="mt-2 text-sm leading-6 text-muted">
           Paused tasks leave Today and future planned days. Past completions stay.
@@ -47,7 +47,7 @@ export function InactiveTasks() {
         )}
       </div>
 
-      <div className="rounded-3xl border border-line bg-surface p-5">
+      <div className="surface-card rounded-3xl p-5">
         <h2 className="font-serif text-xl">Archived</h2>
         <p className="mt-2 text-sm leading-6 text-muted">
           Archived tasks stay out of Today. Completion history is kept.

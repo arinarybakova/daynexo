@@ -1,5 +1,6 @@
 import { BackupExport } from "@/components/settings/backup-export";
 import { InactiveTasks } from "@/components/settings/inactive-tasks";
+import { ProfileSettings } from "@/components/settings/profile-settings";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeading } from "@/components/ui/page-heading";
 
@@ -11,12 +12,14 @@ export default function SettingsPage() {
         title="Profile and privacy"
         body="This version stays on this device. Accounts, cloud sync, and App Store distribution are not part of this local version."
       />
-      <BackupExport />
-      <InactiveTasks />
-      <div className="mt-4">
+      <div className="space-y-4">
+        <ProfileSettings />
+        <BackupExport />
+        <InactiveTasks />
         <EmptyState
           title="Local-only for now"
-          body="Avatar choice and notification permissions will be added when those features exist."
+          body="Notification permissions and cloud sync will be added when those features exist."
+          icon="spark"
         />
       </div>
     </>

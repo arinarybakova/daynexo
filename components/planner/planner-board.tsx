@@ -415,7 +415,7 @@ export function PlannerBoard() {
       </div>
 
       {view === "Week" ? (
-        <section className="rounded-3xl border border-line bg-surface p-4">
+        <section className="surface-card rounded-3xl p-4">
           <div className="mb-3 flex items-center justify-between gap-3">
             <button
               type="button"
@@ -525,7 +525,7 @@ export function PlannerBoard() {
           />
         </div>
       ) : (
-      <section className="rounded-3xl border border-line bg-surface p-4">
+      <section className="surface-card rounded-3xl p-4">
         <div className="mb-3 flex items-center justify-between gap-3">
           <button
             type="button"
@@ -619,6 +619,7 @@ export function PlannerBoard() {
               <EmptyState
                 title="Nothing planned"
                 body="No tasks were due on this date for the current filter."
+                icon="calendar"
               />
             </div>
           ) : (
@@ -629,7 +630,7 @@ export function PlannerBoard() {
                 return (
                   <li
                     key={`planned-${task.id}`}
-                    className="rounded-3xl border border-line bg-surface p-4"
+                    className="surface-card rounded-3xl p-4"
                   >
                     <p className="font-semibold">{task.title}</p>
                     <p className="mt-1 text-sm text-muted">
@@ -682,6 +683,7 @@ export function PlannerBoard() {
               <EmptyState
                 title="No completions"
                 body="Nothing was checked off on this date for the current filter."
+                icon="calendar"
               />
             </div>
           ) : (
@@ -692,7 +694,7 @@ export function PlannerBoard() {
                 return (
                   <li
                     key={`completed-${task.id}`}
-                    className="rounded-3xl border border-line bg-surface p-4"
+                    className="surface-card rounded-3xl p-4"
                   >
                     <p className="font-semibold">{task.title}</p>
                     <p className="mt-1 text-sm text-muted">
@@ -763,6 +765,7 @@ function AgendaList({
       <EmptyState
         title="Nothing in this month"
         body="No planned tasks or completions match the current filters."
+        icon="calendar"
       />
     );
   }
@@ -794,7 +797,7 @@ function AgendaList({
               return (
                 <article
                   key={`agenda-planned-${day}-${task.id}`}
-                  className="rounded-3xl border border-line bg-surface p-4"
+                  className="surface-card rounded-3xl p-4"
                 >
                   <p className="font-semibold">{task.title}</p>
                   <p className="mt-1 text-sm text-muted">
@@ -842,7 +845,7 @@ function AgendaList({
                 return (
                   <article
                     key={`agenda-completed-${day}-${task.id}`}
-                    className="rounded-3xl border border-line bg-surface p-4"
+                    className="surface-card rounded-3xl p-4"
                   >
                     <p className="font-semibold">{task.title}</p>
                     <p className="mt-1 text-sm text-muted">

@@ -18,8 +18,9 @@ This repository currently has:
 - Progress shows today’s completion count, this week’s completions, and area totals from recorded activity
 - Backup export from Settings
 - Empty states with no sample statistics
+- Soft visual makeover: atmospheric background, Lucide nav icons, area marks, Today greeting and progress, avatar gallery in Settings
 
-Restore of a backup file is later. Visual makeover to match the mockup is next. Monthly tasks due on the 29th to 31st use the last day of shorter months. A missed repeat shows once as overdue. Editing a repeat keeps earlier planned days on the old rule.
+Restore of a backup file is later. Monthly tasks due on the 29th to 31st use the last day of shorter months. A missed repeat shows once as overdue. Editing a repeat keeps earlier planned days on the old rule.
 
 On the iPhone, stay on the same Wi-Fi as this Mac and open the Mac’s local address on port 3001, for example `http://192.168.0.199:3001`. Safari can add My Life to the Home Screen.
 

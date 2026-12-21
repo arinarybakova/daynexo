@@ -1,32 +1,41 @@
 import type { ReactNode } from "react";
 import { AddTaskButton } from "@/components/layout/add-task-button";
 import { BottomNav, SideNav } from "@/components/layout/nav-links";
+import { ShellAvatar } from "@/components/layout/shell-avatar";
 import { AddTaskSheet } from "@/components/tasks/add-task-sheet";
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-dvh bg-background text-ink">
+    <div className="min-h-dvh text-ink">
       <div className="mx-auto flex min-h-dvh w-full max-w-6xl">
-        <aside className="hidden w-60 shrink-0 border-r border-line bg-beige-100/70 px-4 py-6 md:block">
-          <p className="font-serif text-2xl tracking-tight">My Life</p>
+        <aside className="hidden w-64 shrink-0 border-r border-line/80 bg-surface/55 px-4 py-6 backdrop-blur-md md:block">
+          <p className="font-serif text-3xl tracking-tight">My Life</p>
           <p className="mt-1 text-sm text-muted">A calm place for real life</p>
-          <div className="mt-6">
+          <div className="mt-7">
             <SideNav />
           </div>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-background/90 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur md:px-8">
-            <div>
-              <p className="font-serif text-xl md:hidden">My Life</p>
-              <p className="hidden text-sm text-muted md:block">
-                Local only
-              </p>
+          <header className="sticky top-0 z-10 flex items-center justify-between border-b border-line/80 bg-background/75 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md md:px-8">
+            <div className="flex items-center gap-3">
+              <div className="md:hidden">
+                <ShellAvatar />
+              </div>
+              <div>
+                <p className="font-serif text-xl md:hidden">My Life</p>
+                <p className="hidden text-sm text-muted md:block">Local only</p>
+              </div>
             </div>
-            <AddTaskButton />
+            <div className="flex items-center gap-3">
+              <div className="hidden md:block">
+                <ShellAvatar />
+              </div>
+              <AddTaskButton />
+            </div>
           </header>
 
-          <main className="flex-1 px-4 py-5 pb-28 md:px-8 md:pb-8">{children}</main>
+          <main className="page-enter flex-1 px-4 py-5 pb-28 md:px-8 md:pb-8">{children}</main>
         </div>
       </div>
       <BottomNav />

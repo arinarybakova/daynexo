@@ -1,5 +1,6 @@
 "use client";
 
+import { AreaIcon } from "@/components/ui/area-icon";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeading } from "@/components/ui/page-heading";
 import { useTasks } from "@/components/tasks/task-provider";
@@ -41,6 +42,7 @@ export function ProgressBoard() {
         <EmptyState
           title="Nothing to measure yet"
           body="Add and complete a task. Counts appear from your own records."
+          icon="chart"
         />
       </>
     );
@@ -55,14 +57,22 @@ export function ProgressBoard() {
       />
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <section className="rounded-3xl border border-line bg-surface p-4">
+        <section className="surface-card rounded-3xl p-4">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-purple-600">Today</p>
           <p className="mt-2 font-serif text-3xl">
             {doneToday} of {dueToday.length}
           </p>
           <p className="mt-1 text-sm text-muted">Due or overdue items completed today</p>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-beige-100">
+            <div
+              className="progress-fill h-full rounded-full bg-purple-600"
+              style={{
+                width: `${dueToday.length === 0 ? 0 : Math.round((doneToday / dueToday.length) * 100)}%`,
+              }}
+            />
+          </div>
         </section>
-        <section className="rounded-3xl border border-line bg-surface p-4">
+        <section className="surface-card rounded-3xl p-4">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-green-700">This week</p>
           <p className="mt-2 font-serif text-3xl">{weekCompletions.length}</p>
           <p className="mt-1 text-sm text-muted">
@@ -78,6 +88,7 @@ export function ProgressBoard() {
             <EmptyState
               title="No completions this week"
               body="Checked-off tasks will show here by area."
+              icon="chart"
             />
           </div>
         ) : (
@@ -85,9 +96,12 @@ export function ProgressBoard() {
             {areaCounts.map((item) => (
               <li
                 key={item.area}
-                className="flex items-center justify-between rounded-3xl border border-line bg-surface px-4 py-3"
+                className="surface-card flex items-center justify-between rounded-3xl px-4 py-3"
               >
-                <span className="font-semibold">{item.area}</span>
+                <span className="flex items-center gap-3 font-semibold">
+                  <AreaIcon area={item.area} size="sm" />
+                  {item.area}
+                </span>
                 <span className="text-sm text-muted">
                   {item.count} {item.count === 1 ? "completion" : "completions"}
                 </span>
@@ -104,6 +118,7 @@ export function ProgressBoard() {
             <EmptyState
               title="Nothing completed this week"
               body="Complete a task on Today to record it here."
+              icon="chart"
             />
           </div>
         ) : (
@@ -113,7 +128,7 @@ export function ProgressBoard() {
               return (
                 <li
                   key={completion.id}
-                  className="rounded-3xl border border-line bg-surface p-4"
+                  className="surface-card rounded-3xl p-4"
                 >
                   <p className="font-semibold">{task?.title ?? "Removed task"}</p>
                   <p className="mt-1 text-sm text-muted">
