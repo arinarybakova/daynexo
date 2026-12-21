@@ -53,6 +53,25 @@ export function startOfMonth(value: string): string {
   return toLocalDate(new Date(date.getFullYear(), date.getMonth(), 1));
 }
 
+export function startOfWeek(value: string): string {
+  const date = parseLocalDate(value);
+  const mondayOffset = (date.getDay() + 6) % 7;
+  date.setDate(date.getDate() - mondayOffset);
+  return toLocalDate(date);
+}
+
+export function daysInRange(start: string, end: string): string[] {
+  const days: string[] = [];
+  let cursor = start;
+
+  while (cursor <= end) {
+    days.push(cursor);
+    cursor = addDays(cursor, 1);
+  }
+
+  return days;
+}
+
 export function monthGrid(value: string): string[] {
   const first = parseLocalDate(startOfMonth(value));
   const mondayOffset = (first.getDay() + 6) % 7;
