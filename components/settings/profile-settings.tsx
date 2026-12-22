@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useProfile } from "@/components/profile/profile-provider";
 import { AvatarMark } from "@/components/ui/avatar-mark";
 import { AVATARS } from "@/lib/profile";
@@ -8,6 +8,10 @@ import { AVATARS } from "@/lib/profile";
 export function ProfileSettings() {
   const { profile, setAvatarId, setDisplayName } = useProfile();
   const [nameDraft, setNameDraft] = useState(profile.displayName);
+
+  useEffect(() => {
+    setNameDraft(profile.displayName);
+  }, [profile.displayName]);
 
   return (
     <section className="surface-card rounded-3xl p-5">

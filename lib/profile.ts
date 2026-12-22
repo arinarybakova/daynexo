@@ -1,4 +1,5 @@
-export const PROFILE_STORE_KEY = "my-life.profile.v1";
+export const PROFILE_STORE_KEY = "daynexo.profile.v1";
+export const LEGACY_PROFILE_STORE_KEY = "my-life.profile.v1";
 
 export const AVATARS = [
   { id: "leaf", label: "Leaf", accent: "#557A5C" },
@@ -31,7 +32,9 @@ export function readProfile(): ProfileStore {
   }
 
   try {
-    const raw = window.localStorage.getItem(PROFILE_STORE_KEY);
+    const current = window.localStorage.getItem(PROFILE_STORE_KEY);
+    const legacy = current ? null : window.localStorage.getItem(LEGACY_PROFILE_STORE_KEY);
+    const raw = current ?? legacy;
     if (!raw) {
       return DEFAULT_PROFILE;
     }
@@ -41,11 +44,17 @@ export function readProfile(): ProfileStore {
       typeof parsed.avatarId === "string" && isAvatarId(parsed.avatarId)
         ? parsed.avatarId
         : DEFAULT_PROFILE.avatarId;
-    return {
+    const profile = {
       avatarId,
       displayName:
         typeof parsed.displayName === "string" ? parsed.displayName.trim().slice(0, 40) : "",
     };
+
+    if (legacy) {
+      writeProfile(profile);
+    }
+
+    return profile;
   } catch {
     return DEFAULT_PROFILE;
   }
@@ -53,4 +62,5 @@ export function readProfile(): ProfileStore {
 
 export function writeProfile(profile: ProfileStore) {
   window.localStorage.setItem(PROFILE_STORE_KEY, JSON.stringify(profile));
+  window.localStorage.removeItem(LEGACY_PROFILE_STORE_KEY);
 }

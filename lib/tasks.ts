@@ -1,6 +1,7 @@
 import { addDays, daysBetween, daysInMonth, parseLocalDate } from "@/lib/dates";
 
-export const TASK_STORE_KEY = "my-life.tasks.v1";
+export const TASK_STORE_KEY = "daynexo.tasks.v1";
+export const LEGACY_TASK_STORE_KEY = "my-life.tasks.v1";
 
 export const AREAS = [
   "Health",
@@ -91,16 +92,24 @@ export function readStore(): TaskStore {
   }
 
   try {
-    const raw = window.localStorage.getItem(TASK_STORE_KEY);
+    const current = window.localStorage.getItem(TASK_STORE_KEY);
+    const legacy = current ? null : window.localStorage.getItem(LEGACY_TASK_STORE_KEY);
+    const raw = current ?? legacy;
     if (!raw) {
       return EMPTY_STORE;
     }
 
     const parsed = JSON.parse(raw) as TaskStore;
-    return {
+    const store = {
       tasks: Array.isArray(parsed.tasks) ? parsed.tasks.map(normalizeTask) : [],
       completions: Array.isArray(parsed.completions) ? parsed.completions : [],
     };
+
+    if (legacy) {
+      writeStore(store);
+    }
+
+    return store;
   } catch {
     return EMPTY_STORE;
   }
@@ -108,6 +117,7 @@ export function readStore(): TaskStore {
 
 export function writeStore(store: TaskStore) {
   window.localStorage.setItem(TASK_STORE_KEY, JSON.stringify(store));
+  window.localStorage.removeItem(LEGACY_TASK_STORE_KEY);
 }
 
 export function parseTags(value: string): string[] {

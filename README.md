@@ -1,6 +1,6 @@
-# My Life
+# Daynexo
 
-Personal, mobile-first life organiser. Phase 1 starts with a local web app that can run on an iPhone before any App Store work.
+Personal, mobile-first life organiser. Phase 1 starts with a local web app that can run on an iPhone before any App Store work. The app was previously called My Life.
 
 ## Current state
 
@@ -22,7 +22,17 @@ This repository currently has:
 
 Restore of a backup file is later. Monthly tasks due on the 29th to 31st use the last day of shorter months. A missed repeat shows once as overdue. Editing a repeat keeps earlier planned days on the old rule.
 
-On the iPhone, stay on the same Wi-Fi as this Mac and open the Mac’s local address on port 3001, for example `http://192.168.0.199:3001`. Safari can add My Life to the Home Screen.
+On the iPhone, stay on the same Wi-Fi as this Mac and open the Mac’s local address on port 3001, for example `http://192.168.0.199:3001`. Safari can add Daynexo to the Home Screen.
+
+## Later connections
+
+Daynexo does not connect to other apps yet. Planned later:
+
+- Google Calendar, so planned events can sit beside tasks
+- Activity data such as steps and calories from a fitness app
+- MCP connections, so Daynexo can retrieve that outside data when those integrations exist
+
+Until then, Today, Planner, and Progress use only records saved on this device. No calendar events, step counts, or calorie numbers are invented.
 
 ## Run locally
 

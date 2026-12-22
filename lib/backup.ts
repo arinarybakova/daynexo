@@ -1,7 +1,7 @@
 import { TASK_STORE_KEY, type TaskStore } from "@/lib/tasks";
 
 export type BackupFile = {
-  app: "my-life";
+  app: "daynexo";
   version: 1;
   exportedAt: string;
   storeKey: typeof TASK_STORE_KEY;
@@ -11,7 +11,7 @@ export type BackupFile = {
 
 export function buildBackup(store: TaskStore, exportedAt: string): BackupFile {
   return {
-    app: "my-life",
+    app: "daynexo",
     version: 1,
     exportedAt,
     storeKey: TASK_STORE_KEY,
@@ -21,5 +21,5 @@ export function buildBackup(store: TaskStore, exportedAt: string): BackupFile {
 }
 
 export function backupFilename(exportedAt: string): string {
-  return `my-life-backup-${exportedAt.slice(0, 10)}.json`;
+  return `daynexo-backup-${exportedAt.slice(0, 10)}.json`;
 }

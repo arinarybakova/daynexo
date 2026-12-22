@@ -18,7 +18,7 @@ export default function SettingsPage() {
         <InactiveTasks />
         <EmptyState
           title="Local-only for now"
-          body="Notification permissions and cloud sync will be added when those features exist."
+          body="Google Calendar, steps, calories, and MCP connections are planned later. Notification permissions and cloud sync will be added when those features exist."
           icon="spark"
         />
       </div>

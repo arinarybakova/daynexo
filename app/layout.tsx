@@ -17,12 +17,12 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "My Life",
+  title: "Daynexo",
   description: "A calm, mobile-first place to organise real life.",
-  applicationName: "My Life",
+  applicationName: "Daynexo",
   appleWebApp: {
     capable: true,
-    title: "My Life",
+    title: "Daynexo",
     statusBarStyle: "default",
   },
 };

@@ -10,6 +10,7 @@ import {
 } from "react";
 import {
   DEFAULT_PROFILE,
+  LEGACY_PROFILE_STORE_KEY,
   PROFILE_STORE_KEY,
   readProfile,
   writeProfile,
@@ -42,7 +43,7 @@ function subscribe(listener: () => void) {
   listeners.add(listener);
 
   function onStorage(event: StorageEvent) {
-    if (event.key === PROFILE_STORE_KEY) {
+    if (event.key === PROFILE_STORE_KEY || event.key === LEGACY_PROFILE_STORE_KEY) {
       snapshot = readProfile();
       emit();
     }

@@ -9,7 +9,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh text-ink">
       <div className="mx-auto flex min-h-dvh w-full max-w-6xl">
         <aside className="hidden w-64 shrink-0 border-r border-line/80 bg-surface/55 px-4 py-6 backdrop-blur-md md:block">
-          <p className="font-serif text-3xl tracking-tight">My Life</p>
+          <p className="font-serif text-3xl tracking-tight">Daynexo</p>
           <p className="mt-1 text-sm text-muted">A calm place for real life</p>
           <div className="mt-7">
             <SideNav />
@@ -23,7 +23,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <ShellAvatar />
               </div>
               <div>
-                <p className="font-serif text-xl md:hidden">My Life</p>
+                <p className="font-serif text-xl md:hidden">Daynexo</p>
                 <p className="hidden text-sm text-muted md:block">Local only</p>
               </div>
             </div>

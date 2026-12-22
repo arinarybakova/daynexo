@@ -1,5 +1,6 @@
 import {
   EMPTY_STORE,
+  LEGACY_TASK_STORE_KEY,
   TASK_STORE_KEY,
   readStore,
   writeStore,
@@ -23,7 +24,7 @@ export function subscribeTaskStore(listener: () => void) {
   listeners.add(listener);
 
   function onStorage(event: StorageEvent) {
-    if (event.key === TASK_STORE_KEY) {
+    if (event.key === TASK_STORE_KEY || event.key === LEGACY_TASK_STORE_KEY) {
       snapshot = readStore();
       emit();
     }
