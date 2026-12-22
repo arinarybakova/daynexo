@@ -26,20 +26,18 @@ export function AppShell({ children }: { children: ReactNode }) {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-10 flex items-center justify-between bg-background/70 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md md:border-b md:border-line/70 md:px-8">
-            <div className="flex items-center gap-2.5">
+          <header className="sticky top-0 z-10 flex items-center justify-center bg-background/75 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md md:justify-between md:border-b md:border-line/70 md:px-8">
+            <div className="flex items-center gap-2">
               <BrandMark size="sm" />
-              <p className="font-serif text-2xl tracking-tight">Daynexo</p>
+              <p className="font-serif text-[1.7rem] tracking-tight">Daynexo</p>
             </div>
-            <div className="flex items-center gap-3">
-              <div className="hidden md:block">
-                <AddTaskButton />
-              </div>
+            <div className="absolute right-4 hidden items-center gap-3 md:static md:flex">
+              <AddTaskButton />
               <ShellAvatar />
             </div>
           </header>
 
-          <main className="page-enter flex-1 px-4 py-4 pb-36 md:px-8 md:pb-8">{children}</main>
+          <main className="page-enter flex-1 px-4 py-3 pb-36 md:px-8 md:py-4 md:pb-8">{children}</main>
         </div>
       </div>
       <BottomNav />

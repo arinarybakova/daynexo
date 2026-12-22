@@ -35,6 +35,13 @@ export function formatLongDate(value: string): string {
   }).format(parseLocalDate(value));
 }
 
+export function formatShortDate(value: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+  }).format(parseLocalDate(value));
+}
+
 export function formatRecordedAt(value: string): string {
   return new Intl.DateTimeFormat("en-GB", {
     day: "numeric",

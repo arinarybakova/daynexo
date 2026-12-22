@@ -2,10 +2,13 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { AreaIcon } from "@/components/ui/area-icon";
+import { AvatarMark } from "@/components/ui/avatar-mark";
 import { EmptyState } from "@/components/ui/empty-state";
-import { PageHeading } from "@/components/ui/page-heading";
+import { useProfile } from "@/components/profile/profile-provider";
 import { useTasks } from "@/components/tasks/task-provider";
+import { AREA_MARKS } from "@/lib/area-marks";
 import {
   addDays,
   addMonths,
@@ -18,6 +21,7 @@ import {
   formatWeekRange,
   isSameMonth,
   monthGrid,
+  parseLocalDate,
   startOfMonth,
   startOfWeek,
 } from "@/lib/dates";
@@ -87,6 +91,38 @@ function areaFromParam(value: string | null): AreaFilter {
   return AREAS.includes(value as AreaName) ? (value as AreaName) : "All";
 }
 
+function selectedDayParts(value: string) {
+  const date = parseLocalDate(value);
+  return {
+    weekday: new Intl.DateTimeFormat("en-GB", { weekday: "short" }).format(date),
+    day: date.getDate(),
+    month: new Intl.DateTimeFormat("en-GB", { month: "short" }).format(date),
+  };
+}
+
+function DayDots({ planned, completed }: { planned: Task[]; completed: Task[] }) {
+  const marks = [
+    ...planned.slice(0, 3).map((task) => AREA_MARKS[task.area].solid),
+    ...(completed.length > 0 ? ["#4f9a62"] : []),
+  ].slice(0, 4);
+
+  if (marks.length === 0) {
+    return <span className="mt-1 block h-1.5" />;
+  }
+
+  return (
+    <span className="mt-1 flex justify-center gap-0.5">
+      {marks.map((color, index) => (
+        <span
+          key={`${color}-${index}`}
+          className="h-1.5 w-1.5 rounded-full"
+          style={{ background: color }}
+        />
+      ))}
+    </span>
+  );
+}
+
 function matchesArea(task: Task | undefined, filter: AreaFilter) {
   return filter === "All" || task?.area === filter;
 }
@@ -110,8 +146,10 @@ function matchesSearch(task: Task | undefined, query: string) {
 
 export function PlannerBoard() {
   const { store, today, completeTask, undoTask, startEdit } = useTasks();
+  const { profile } = useProfile();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [moreFilters, setMoreFilters] = useState(false);
   const [month, setMonth] = useState(startOfMonth(today));
   const [weekStart, setWeekStart] = useState(startOfWeek(today));
   const [selected, setSelected] = useState(today);
@@ -246,6 +284,13 @@ export function PlannerBoard() {
     sort,
     store.completions,
   );
+  const selectedParts = selectedDayParts(selected);
+  const selectedDueCount = selectedPlanned.length;
+  const selectedDoneCount = selectedPlanned.filter((task) =>
+    completionFor(store.completions, task.id, selected),
+  ).length;
+  const selectedPercent =
+    selectedDueCount === 0 ? 0 : Math.round((selectedDoneCount / selectedDueCount) * 100);
 
   function chooseView(next: PlannerView) {
     setView(next);
@@ -264,15 +309,20 @@ export function PlannerBoard() {
     setSelected(addDays(nextStart, weekdayOffset));
   }
 
-  return (
-    <>
-      <PageHeading
-        eyebrow="Planner / Calendar"
-        title="Plan, Track & Look Back"
-        body="See what you did, stay consistent, and keep planned dates separate from completion dates."
-      />
-
-      <div className="mb-4 space-y-3">
+  const filterPanel = (
+      <div className="mt-4">
+        <div className="mb-2 flex items-center justify-between">
+          <p className="text-sm font-semibold">Filter by Category</p>
+          {filtersActive ? (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="text-sm font-semibold text-purple-600"
+            >
+              Reset
+            </button>
+          ) : null}
+        </div>
         <div className="flex flex-wrap gap-2">
           {(["All", ...AREAS] as AreaFilter[]).map((item) => (
             <button
@@ -283,125 +333,135 @@ export function PlannerBoard() {
                 area === item ? "bg-green-700 text-white" : "bg-beige-100 text-ink"
               }`}
             >
-              {item !== "All" ? <AreaIcon area={item} size="sm" /> : null}
+              {item !== "All" ? <AreaIcon area={item} size="xs" /> : null}
               {item}
             </button>
           ))}
         </div>
-
-        <div className="flex flex-wrap gap-2">
-          {(["All", "Planned", "Completed", "Overdue"] as StatusFilter[]).map((item) => (
-            <button
-              key={item}
-              type="button"
-              onClick={() => setStatus(item)}
-              className={`rounded-full px-3 py-1.5 text-sm ${
-                status === item ? "bg-green-700 text-white" : "bg-beige-100 text-ink"
-              }`}
-            >
-              {item}
-            </button>
-          ))}
-        </div>
-
-        {availableTags.length > 1 ? (
-          <div className="flex flex-wrap gap-2">
-            {availableTags.map((item) => (
-              <button
-                key={item}
-                type="button"
-                onClick={() => setTag(item)}
-                className={`rounded-full px-3 py-1.5 text-sm ${
-                  tag === item ? "bg-purple-600 text-white" : "bg-purple-100 text-ink"
-                }`}
-              >
-                {item === "All" ? "All tags" : item}
-              </button>
-            ))}
-          </div>
-        ) : null}
-
-        <div className="flex flex-wrap gap-2">
-          {(["All dates", "This week", "This month", "Custom"] as RangeFilter[]).map((item) => (
-            <button
-              key={item}
-              type="button"
-              onClick={() => setRange(item)}
-              className={`rounded-full px-3 py-1.5 text-sm ${
-                range === item ? "bg-green-700 text-white" : "bg-beige-100 text-ink"
-              }`}
-            >
-              {item}
-            </button>
-          ))}
-        </div>
-
-        {range === "Custom" ? (
-          <div className="grid gap-2 sm:grid-cols-2">
-            <label className="text-sm font-semibold">
-              From
-              <input
-                type="date"
-                value={fromDate}
-                onChange={(event) => setFromDate(event.target.value)}
-                className="mt-1 w-full rounded-2xl border border-line bg-surface px-3 py-2.5 font-normal"
-              />
-            </label>
-            <label className="text-sm font-semibold">
-              To
-              <input
-                type="date"
-                value={toDate}
-                onChange={(event) => setToDate(event.target.value)}
-                className="mt-1 w-full rounded-2xl border border-line bg-surface px-3 py-2.5 font-normal"
-              />
-            </label>
-            {fromDate && toDate && fromDate > toDate ? (
-              <p className="text-sm text-muted sm:col-span-2">
-                From date is after To date, so no days match.
-              </p>
+        <button
+          type="button"
+          onClick={() => setMoreFilters((open) => !open)}
+          className="mt-3 text-sm font-semibold text-green-700"
+        >
+          {moreFilters ? "Hide extra filters" : "More filters"}
+        </button>
+        {moreFilters ? (
+          <div className="mt-3 space-y-3">
+            <div className="flex flex-wrap gap-2">
+              {(["All", "Planned", "Completed", "Overdue"] as StatusFilter[]).map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => setStatus(item)}
+                  className={`rounded-full px-3 py-1.5 text-sm ${
+                    status === item ? "bg-green-700 text-white" : "bg-beige-100 text-ink"
+                  }`}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+            {availableTags.length > 1 ? (
+              <div className="flex flex-wrap gap-2">
+                {availableTags.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => setTag(item)}
+                    className={`rounded-full px-3 py-1.5 text-sm ${
+                      tag === item ? "bg-purple-600 text-white" : "bg-purple-100 text-ink"
+                    }`}
+                  >
+                    {item === "All" ? "All tags" : item}
+                  </button>
+                ))}
+              </div>
             ) : null}
+            <div className="flex flex-wrap gap-2">
+              {(["All dates", "This week", "This month", "Custom"] as RangeFilter[]).map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => setRange(item)}
+                  className={`rounded-full px-3 py-1.5 text-sm ${
+                    range === item ? "bg-green-700 text-white" : "bg-beige-100 text-ink"
+                  }`}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+            {range === "Custom" ? (
+              <div className="grid gap-2 sm:grid-cols-2">
+                <label className="text-sm font-semibold">
+                  From
+                  <input
+                    type="date"
+                    value={fromDate}
+                    onChange={(event) => setFromDate(event.target.value)}
+                    className="mt-1 w-full rounded-2xl border border-line bg-surface px-3 py-2.5 font-normal"
+                  />
+                </label>
+                <label className="text-sm font-semibold">
+                  To
+                  <input
+                    type="date"
+                    value={toDate}
+                    onChange={(event) => setToDate(event.target.value)}
+                    className="mt-1 w-full rounded-2xl border border-line bg-surface px-3 py-2.5 font-normal"
+                  />
+                </label>
+                {fromDate && toDate && fromDate > toDate ? (
+                  <p className="text-sm text-muted sm:col-span-2">
+                    From date is after To date, so no days match.
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              {(["Newest first", "Oldest first"] as SortOrder[]).map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => setSort(item)}
+                  className={`rounded-full px-3 py-1.5 text-sm ${
+                    sort === item ? "bg-green-700 text-white" : "bg-beige-100 text-ink"
+                  }`}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+            <label className="block text-sm font-semibold">
+              Search
+              <input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Task name"
+                className="mt-1 w-full rounded-2xl border border-line bg-surface px-3 py-2.5 font-normal"
+              />
+            </label>
           </div>
         ) : null}
-
-        <div className="flex flex-wrap gap-2">
-          {(["Newest first", "Oldest first"] as SortOrder[]).map((item) => (
-            <button
-              key={item}
-              type="button"
-              onClick={() => setSort(item)}
-              className={`rounded-full px-3 py-1.5 text-sm ${
-                sort === item ? "bg-green-700 text-white" : "bg-beige-100 text-ink"
-              }`}
-            >
-              {item}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <label className="min-w-0 flex-1 text-sm font-semibold">
-            Search
-            <input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Task name"
-              className="mt-1 w-full rounded-2xl border border-line bg-surface px-3 py-2.5 font-normal"
-            />
-          </label>
-          {filtersActive ? (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="self-end rounded-full border border-line px-4 py-2.5 text-sm font-semibold"
-            >
-              Reset filters
-            </button>
-          ) : null}
-        </div>
       </div>
+  );
 
-      <div className="mb-4 flex flex-wrap gap-2">
+  return (
+    <>
+      <header className="mb-4 flex items-start gap-3">
+        <AvatarMark avatarId={profile.avatarId} size="lg" />
+        <div className="min-w-0 pt-1">
+          <p className="text-sm font-semibold text-purple-600">Planner / Calendar</p>
+          <h1 className="mt-0.5 font-serif text-2xl leading-[1.15] tracking-tight">
+            Plan, Track & Look Back
+          </h1>
+          <p className="mt-1 text-sm text-muted">
+            See what you did, stay consistent, and build a better routine.
+          </p>
+        </div>
+      </header>
+
+      <div className="segmented-tabs mb-4">
         {(
           [
             ["Month", "Calendar"],
@@ -412,15 +472,15 @@ export function PlannerBoard() {
           <button
             key={item}
             type="button"
+            aria-pressed={view === item}
             onClick={() => chooseView(item)}
-            className={`rounded-full px-3 py-1.5 text-sm ${
-              view === item ? "bg-green-700 text-white" : "bg-beige-100 text-ink"
-            }`}
           >
             {label}
           </button>
         ))}
       </div>
+
+      {view === "Agenda" ? filterPanel : null}
 
       {view === "Week" ? (
         <section className="surface-card rounded-3xl p-4">
@@ -428,17 +488,19 @@ export function PlannerBoard() {
             <button
               type="button"
               onClick={() => shiftWeek(-1)}
-              className="rounded-full border border-line px-3 py-1.5 text-sm font-semibold"
+              aria-label="Previous week"
+              className="grid h-9 w-9 place-items-center rounded-full border border-line"
             >
-              Previous
+              <ChevronLeft className="h-4 w-4" />
             </button>
             <h2 className="text-center font-serif text-xl">{formatWeekRange(weekStart)}</h2>
             <button
               type="button"
               onClick={() => shiftWeek(1)}
-              className="rounded-full border border-line px-3 py-1.5 text-sm font-semibold"
+              aria-label="Next week"
+              className="grid h-9 w-9 place-items-center rounded-full border border-line"
             >
-              Next
+              <ChevronRight className="h-4 w-4" />
             </button>
           </div>
 
@@ -465,36 +527,27 @@ export function PlannerBoard() {
                   aria-label={formatLongDate(day)}
                   aria-pressed={isSelected}
                   className={`min-h-16 rounded-2xl px-1 py-2 text-sm ${
-                    isSelected ? "bg-green-700 text-white" : "bg-background text-ink"
+                    isSelected ? "bg-green-100 text-ink" : "bg-transparent text-ink"
                   }`}
                 >
-                  <span className={`block ${isToday && !isSelected ? "font-bold text-green-700" : ""}`}>
+                  <span
+                    className={`mx-auto grid h-8 w-8 place-items-center rounded-full ${
+                      isSelected
+                        ? "bg-green-700 text-white"
+                        : isToday
+                          ? "font-bold text-green-700"
+                          : ""
+                    }`}
+                  >
                     {Number(day.slice(8))}
                   </span>
-                  <span className="mt-1 flex justify-center gap-1">
-                    {planned.length > 0 ? (
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          isSelected ? "bg-white" : "bg-purple-600"
-                        }`}
-                        title={`${planned.length} planned`}
-                      />
-                    ) : null}
-                    {completed.length > 0 ? (
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          isSelected ? "bg-beige-100" : "bg-green-700"
-                        }`}
-                        title={`${completed.length} completed`}
-                      />
-                    ) : null}
-                  </span>
+                  <DayDots planned={planned} completed={completed} />
                 </button>
               );
             })}
           </div>
           <p className="mt-3 text-xs text-muted">
-            Purple marks a planned task. Green marks a completion.
+            Coloured dots mark planned areas. Green marks a completion.
           </p>
         </section>
       ) : view === "Agenda" ? (
@@ -503,17 +556,19 @@ export function PlannerBoard() {
             <button
               type="button"
               onClick={() => setMonth(startOfMonth(addMonths(month, -1)))}
-              className="rounded-full border border-line px-3 py-1.5 text-sm font-semibold"
+              aria-label="Previous month"
+              className="grid h-9 w-9 place-items-center rounded-full border border-line"
             >
-              Previous
+              <ChevronLeft className="h-4 w-4" />
             </button>
             <h2 className="font-serif text-xl">{formatMonthYear(month)}</h2>
             <button
               type="button"
               onClick={() => setMonth(startOfMonth(addMonths(month, 1)))}
-              className="rounded-full border border-line px-3 py-1.5 text-sm font-semibold"
+              aria-label="Next month"
+              className="grid h-9 w-9 place-items-center rounded-full border border-line"
             >
-              Next
+              <ChevronRight className="h-4 w-4" />
             </button>
           </div>
           <AgendaList
@@ -538,17 +593,19 @@ export function PlannerBoard() {
           <button
             type="button"
             onClick={() => setMonth(startOfMonth(addMonths(month, -1)))}
-            className="rounded-full border border-line px-3 py-1.5 text-sm font-semibold"
+            aria-label="Previous month"
+            className="grid h-9 w-9 place-items-center rounded-full border border-line"
           >
-            Previous
+            <ChevronLeft className="h-4 w-4" />
           </button>
           <h2 className="font-serif text-xl">{formatMonthYear(month)}</h2>
           <button
             type="button"
             onClick={() => setMonth(startOfMonth(addMonths(month, 1)))}
-            className="rounded-full border border-line px-3 py-1.5 text-sm font-semibold"
+            aria-label="Next month"
+            className="grid h-9 w-9 place-items-center rounded-full border border-line"
           >
-            Next
+            <ChevronRight className="h-4 w-4" />
           </button>
         </div>
 
@@ -575,53 +632,61 @@ export function PlannerBoard() {
                 onClick={() => setSelected(day)}
                 aria-label={formatLongDate(day)}
                 aria-pressed={isSelected}
-                className={`min-h-14 rounded-2xl px-1 py-1 text-sm ${
-                  isSelected
-                    ? "bg-green-700 text-white"
-                    : inMonth
-                      ? "bg-background text-ink"
-                      : "bg-transparent text-muted"
+                className={`min-h-12 rounded-2xl px-1 py-1 text-sm ${
+                  inMonth ? "text-ink" : "text-muted"
                 }`}
               >
-                <span className={`block ${isToday && !isSelected ? "font-bold text-green-700" : ""}`}>
+                <span
+                  className={`mx-auto grid h-8 w-8 place-items-center rounded-full ${
+                    isSelected
+                      ? "bg-green-700 text-white"
+                      : isToday
+                        ? "font-bold text-green-700"
+                        : ""
+                  }`}
+                >
                   {Number(day.slice(8))}
                 </span>
-                <span className="mt-1 flex justify-center gap-1">
-                  {planned.length > 0 ? (
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        isSelected ? "bg-white" : "bg-purple-600"
-                      }`}
-                      title={`${planned.length} planned`}
-                    />
-                  ) : null}
-                  {completed.length > 0 ? (
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        isSelected ? "bg-beige-100" : "bg-green-700"
-                      }`}
-                      title={`${completed.length} completed`}
-                    />
-                  ) : null}
-                </span>
+                <DayDots planned={planned} completed={completed} />
               </button>
             );
           })}
         </div>
         <p className="mt-3 text-xs text-muted">
-          Purple marks a planned task. Green marks a completion.
+          Coloured dots mark planned areas. Green marks a completion.
         </p>
       </section>
       )}
 
+      {view === "Agenda" ? null : filterPanel}
+
       {view === "Month" || view === "Week" ? (
       <section className="mt-5 space-y-4">
-        <h2 className="font-serif text-2xl">{formatLongDate(selected)}</h2>
+        <div className="surface-card flex items-center gap-4 rounded-[1.6rem] p-4">
+          <div className="grid h-[4.6rem] w-[4.2rem] place-items-center rounded-2xl bg-beige-50 text-center">
+            <span className="text-[11px] font-semibold text-muted">{selectedParts.weekday}</span>
+            <span className="font-serif text-3xl leading-none">{selectedParts.day}</span>
+            <span className="text-[11px] font-semibold text-muted">{selectedParts.month}</span>
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-semibold">{formatLongDate(selected)}</p>
+              <ChevronRight className="h-4 w-4 text-muted" />
+            </div>
+            <p className="mt-1 text-sm text-muted">
+              {selectedDoneCount} of {selectedDueCount} tasks completed
+            </p>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-beige-100">
+              <div
+                className="progress-fill h-full rounded-full bg-green-700"
+                style={{ width: `${selectedPercent}%` }}
+              />
+            </div>
+          </div>
+        </div>
 
         <div>
-          <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-purple-600">
-            Planned
-          </h3>
+          <h3 className="text-sm font-semibold text-purple-600">Planned this day</h3>
           {selectedPlanned.length === 0 ? (
             <div className="mt-2">
               <EmptyState
@@ -635,14 +700,25 @@ export function PlannerBoard() {
               {selectedPlanned.map((task) => {
                 const doneOnThisDay = Boolean(completionFor(store.completions, task.id, selected));
                 const canCorrect = selected <= today;
+                const mark = AREA_MARKS[task.area];
                 return (
                   <li
                     key={`planned-${task.id}`}
-                    className="surface-card rounded-3xl p-4"
+                    className="surface-card flex items-start gap-3 rounded-[1.35rem] p-3"
                   >
+                    <span
+                      className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border ${
+                        doneOnThisDay
+                          ? "border-green-700 bg-green-700 text-white"
+                          : "border-line bg-background"
+                      }`}
+                    >
+                      {doneOnThisDay ? "✓" : ""}
+                    </span>
+                    <div className="min-w-0 flex-1">
                     <p className="font-semibold">{task.title}</p>
                     <p className="mt-1 text-sm text-muted">
-                      {task.area} · Planned for this day
+                      Planned for this day
                       {doneOnThisDay ? " · Also completed this day" : ""}
                       {formatTags(task) ? ` · ${formatTags(task)}` : ""}
                     </p>
@@ -675,6 +751,14 @@ export function PlannerBoard() {
                         </button>
                       ) : null}
                     </div>
+                    </div>
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold"
+                      style={{ background: mark.soft, color: mark.solid }}
+                    >
+                      <AreaIcon area={task.area} size="xs" />
+                      {task.area}
+                    </span>
                   </li>
                 );
               })}
@@ -683,9 +767,12 @@ export function PlannerBoard() {
         </div>
 
         <div>
-          <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-green-700">
-            Completed
-          </h3>
+          <div className="flex items-center justify-between">
+            <h3 className="font-serif text-xl">Completed on this Day</h3>
+            <span className="rounded-full bg-purple-100 px-2.5 py-1 text-xs font-semibold text-purple-600">
+              {selectedCompleted.length} completed
+            </span>
+          </div>
           {selectedCompleted.length === 0 ? (
             <div className="mt-2">
               <EmptyState
@@ -699,14 +786,19 @@ export function PlannerBoard() {
               {selectedCompleted.map((task) => {
                 const canCorrect = selected <= today;
                 const completion = completionFor(store.completions, task.id, selected);
+                const mark = AREA_MARKS[task.area];
                 return (
                   <li
                     key={`completed-${task.id}`}
-                    className="surface-card rounded-3xl p-4"
+                    className="surface-card flex items-start gap-3 rounded-[1.35rem] p-3"
                   >
+                    <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-green-700 text-white">
+                      ✓
+                    </span>
+                    <div className="min-w-0 flex-1">
                     <p className="font-semibold">{task.title}</p>
                     <p className="mt-1 text-sm text-muted">
-                      {task.area} · Completed on this day
+                      Completed on this day
                       {isDueOn(task, selected) ? "" : " · Planned for another day"}
                       {formatTags(task) ? ` · ${formatTags(task)}` : ""}
                       {completion && selected < today
@@ -724,6 +816,14 @@ export function PlannerBoard() {
                         </button>
                       </div>
                     ) : null}
+                    </div>
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold"
+                      style={{ background: mark.soft, color: mark.solid }}
+                    >
+                      <AreaIcon area={task.area} size="xs" />
+                      {task.area}
+                    </span>
                   </li>
                 );
               })}

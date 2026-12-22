@@ -4,7 +4,7 @@ import { AreaIcon } from "@/components/ui/area-icon";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeading } from "@/components/ui/page-heading";
 import { useTasks } from "@/components/tasks/task-provider";
-import { addDays, formatLongDate, startOfWeek } from "@/lib/dates";
+import { addDays, formatLongDate, formatShortDate, startOfWeek } from "@/lib/dates";
 import { BADGES, goalProgress, habitDoneOn } from "@/lib/habits";
 import { currentStreak, weekPlanStats } from "@/lib/progress";
 import { AREAS, todayTasks, type AreaName } from "@/lib/tasks";
@@ -22,23 +22,26 @@ function BadgeCollection({
       <p className="mt-1 text-sm text-muted">
         Badges unlock once from recorded activity. Missed days do not take them away.
       </p>
-      <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+      <ul className="mt-3 grid grid-cols-3 gap-2">
         {BADGES.map((badge) => {
           const unlocked = unlockedIds.has(badge.id);
           const record = badges.find((item) => item.id === badge.id);
           return (
             <li
               key={badge.id}
-              className={`surface-card rounded-3xl p-4 ${unlocked ? "" : "opacity-60"}`}
+              className={`surface-card rounded-[1.35rem] p-3 text-center ${unlocked ? "" : "opacity-60"}`}
             >
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-purple-600">
-                {unlocked ? "Unlocked" : "Locked"}
+              <span
+                className={`mx-auto mb-2 grid h-14 w-14 place-items-center rounded-full text-xl ${
+                  unlocked ? "bg-green-100 text-green-700" : "bg-beige-100 text-muted"
+                }`}
+              >
+                ★
+              </span>
+              <p className="text-xs font-semibold leading-4">{badge.name}</p>
+              <p className="mt-1 text-[10px] text-muted">
+                {record ? `Unlocked ${formatShortDate(record.unlockedOn)}` : badge.description}
               </p>
-              <p className="mt-1 font-semibold">{badge.name}</p>
-              <p className="mt-1 text-sm text-muted">{badge.description}</p>
-              {record ? (
-                <p className="mt-2 text-xs text-muted">Unlocked {record.unlockedOn}</p>
-              ) : null}
             </li>
           );
         })}
@@ -118,7 +121,7 @@ export function ProgressBoard() {
         body="These counts come from tasks, habits, and goals stored on this device."
       />
 
-      <section className="surface-card mb-4 rounded-3xl p-4">
+      <section className="surface-card mb-4 rounded-[1.6rem] p-4">
         <div className="flex items-end justify-between gap-3">
           <div>
             <p className="text-sm font-semibold">This week</p>
@@ -132,8 +135,10 @@ export function ProgressBoard() {
           {dayCounts.map((count, index) => (
             <div key={week.days[index]} className="flex flex-1 flex-col items-center gap-1">
               <div
-                className="w-full rounded-t-xl bg-green-700"
-                style={{ height: `${Math.max(10, (count / maxDayCount) * 88)}px` }}
+                className={`w-full rounded-t-xl ${
+                  count === 0 ? "bg-beige-100" : index >= 5 ? "bg-purple-600" : "bg-green-700"
+                }`}
+                style={{ height: count === 0 ? "8px" : `${Math.max(16, (count / maxDayCount) * 88)}px` }}
               />
               <span className="text-[10px] text-muted">{weekdayLabels[index]}</span>
             </div>

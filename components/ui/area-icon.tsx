@@ -1,15 +1,29 @@
 import type { AreaName } from "@/lib/tasks";
 import { AREA_MARKS } from "@/lib/area-marks";
 
-export function AreaIcon({ area, size = "md" }: { area: AreaName; size?: "sm" | "md" | "lg" }) {
+export function AreaIcon({
+  area,
+  size = "md",
+}: {
+  area: AreaName;
+  size?: "xs" | "sm" | "md" | "lg";
+}) {
   const mark = AREA_MARKS[area];
-  const box = size === "sm" ? "h-8 w-8" : size === "lg" ? "h-12 w-12" : "h-11 w-11";
-  const glyph = size === "sm" ? "h-5 w-5" : size === "lg" ? "h-7 w-7" : "h-6 w-6";
+  const box =
+    size === "xs"
+      ? "h-4 w-4 rounded-md"
+      : size === "sm"
+        ? "h-8 w-8 rounded-[1.05rem]"
+        : size === "lg"
+          ? "h-12 w-12 rounded-[1.05rem]"
+          : "h-11 w-11 rounded-[1.05rem]";
+  const glyph =
+    size === "xs" ? "h-3 w-3" : size === "sm" ? "h-5 w-5" : size === "lg" ? "h-7 w-7" : "h-6 w-6";
 
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex items-center justify-center rounded-[1.05rem] ${box}`}
+      className={`inline-flex items-center justify-center ${box}`}
       style={{ background: mark.soft, color: mark.solid }}
     >
       <svg viewBox="0 0 32 32" className={glyph} fill="none">

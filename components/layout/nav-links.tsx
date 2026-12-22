@@ -75,7 +75,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-line/70 bg-surface/95 px-3 pt-2 pb-[max(0.55rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-line/60 bg-surface/95 px-3 pt-2 pb-[max(0.55rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(92,72,58,0.06)] backdrop-blur md:hidden"
     >
       <ul className="grid grid-cols-5 items-end gap-1">
         {NAV_ITEMS.slice(0, 2).map((item) => {
@@ -91,7 +91,13 @@ export function BottomNav() {
                   active ? "text-green-700" : "text-muted"
                 }`}
               >
-                <Icon aria-hidden="true" className="nav-icon h-5 w-5" strokeWidth={2} />
+                <span
+                  className={`nav-icon grid h-8 w-8 place-items-center rounded-xl ${
+                    active ? "bg-green-100" : ""
+                  }`}
+                >
+                  <Icon aria-hidden="true" className="h-5 w-5" strokeWidth={2} />
+                </span>
                 {item.label}
               </Link>
             </li>
@@ -102,7 +108,7 @@ export function BottomNav() {
             type="button"
             aria-label="Add task, habit, or goal"
             onClick={() => setAddOpen(true)}
-            className="-mt-5 flex h-14 w-14 items-center justify-center rounded-full bg-purple-600 text-white shadow-[0_10px_22px_rgba(155,123,199,0.4)]"
+            className="-mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-purple-600 text-white shadow-[0_10px_22px_rgba(155,123,199,0.4)]"
           >
             <Plus aria-hidden="true" className="h-7 w-7" strokeWidth={2.4} />
           </button>
@@ -120,7 +126,13 @@ export function BottomNav() {
                   active ? "text-green-700" : "text-muted"
                 }`}
               >
-                <Icon aria-hidden="true" className="nav-icon h-5 w-5" strokeWidth={2} />
+                <span
+                  className={`nav-icon grid h-8 w-8 place-items-center rounded-xl ${
+                    active ? "bg-green-100" : ""
+                  }`}
+                >
+                  <Icon aria-hidden="true" className="h-5 w-5" strokeWidth={2} />
+                </span>
                 {item.label}
               </Link>
             </li>

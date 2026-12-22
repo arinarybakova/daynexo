@@ -69,7 +69,7 @@ export function HabitList() {
 
   if (habits.length === 0) {
     return (
-      <section className="surface-card mb-4 rounded-3xl p-4">
+      <section className="surface-card mb-4 rounded-[1.6rem] p-4">
         <h2 className="font-serif text-xl">Habits</h2>
         <p className="mt-2 text-sm text-muted">
           No habits yet. Add a yes/no habit or a numeric one such as minutes or pages.
@@ -88,7 +88,7 @@ export function HabitList() {
   const doneCount = habits.filter((habit) => habitDoneOn(habit, store.habitEntries, today)).length;
 
   return (
-    <section className="surface-card mb-4 rounded-3xl p-4">
+    <section className="surface-card mb-4 rounded-[1.6rem] p-4">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="font-serif text-xl">Habits</h2>
         <p className="text-sm text-muted">
@@ -112,7 +112,7 @@ export function HabitList() {
                 aria-pressed={done}
                 aria-label={done ? `Undo ${habit.title}` : `Check in ${habit.title}`}
                 onClick={() => (done ? undoHabit(habit.id) : checkInHabit(habit.id, 1))}
-                className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border ${
+                className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
                   done ? "border-green-700 bg-green-700 text-white" : "border-line bg-background"
                 }`}
               >
