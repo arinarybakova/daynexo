@@ -1,4 +1,5 @@
 import { BackupExport } from "@/components/settings/backup-export";
+import { HabitsAndGoals } from "@/components/settings/habits-and-goals";
 import { InactiveTasks } from "@/components/settings/inactive-tasks";
 import { ProfileSettings } from "@/components/settings/profile-settings";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -14,6 +15,7 @@ export default function SettingsPage() {
       />
       <div className="space-y-4">
         <ProfileSettings />
+        <HabitsAndGoals />
         <BackupExport />
         <InactiveTasks />
         <EmptyState

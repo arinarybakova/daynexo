@@ -88,6 +88,21 @@ body {
   animation: bar-fill 520ms ease-out both;
 }
 
+@keyframes badge-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.badge-pop {
+  animation: badge-pop 280ms ease-out both;
+}
+
 .surface-card {
   border: 1px solid color-mix(in srgb, var(--border) 80%, white);
   background: color-mix(in srgb, var(--surface) 94%, white);
@@ -118,6 +133,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .page-enter,
   .progress-fill,
+  .badge-pop,
   .nav-icon {
     animation: none;
     transition: none;

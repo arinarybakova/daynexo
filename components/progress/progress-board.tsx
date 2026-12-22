@@ -5,8 +5,47 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeading } from "@/components/ui/page-heading";
 import { useTasks } from "@/components/tasks/task-provider";
 import { addDays, formatLongDate, startOfWeek } from "@/lib/dates";
+import { BADGES, goalProgress, habitDoneOn } from "@/lib/habits";
 import { currentStreak, weekPlanStats } from "@/lib/progress";
 import { AREAS, todayTasks, type AreaName } from "@/lib/tasks";
+
+function BadgeCollection({
+  unlockedIds,
+  badges,
+}: {
+  unlockedIds: Set<string>;
+  badges: { id: string; unlockedOn: string }[];
+}) {
+  return (
+    <section className="mt-5">
+      <h2 className="font-serif text-2xl">Achievements</h2>
+      <p className="mt-1 text-sm text-muted">
+        Badges unlock once from recorded activity. Missed days do not take them away.
+      </p>
+      <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+        {BADGES.map((badge) => {
+          const unlocked = unlockedIds.has(badge.id);
+          const record = badges.find((item) => item.id === badge.id);
+          return (
+            <li
+              key={badge.id}
+              className={`surface-card rounded-3xl p-4 ${unlocked ? "" : "opacity-60"}`}
+            >
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-purple-600">
+                {unlocked ? "Unlocked" : "Locked"}
+              </p>
+              <p className="mt-1 font-semibold">{badge.name}</p>
+              <p className="mt-1 text-sm text-muted">{badge.description}</p>
+              {record ? (
+                <p className="mt-2 text-xs text-muted">Unlocked {record.unlockedOn}</p>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
 export function ProgressBoard() {
   const { store, today } = useTasks();
@@ -39,19 +78,34 @@ export function ProgressBoard() {
     return { area, count };
   }).filter((item) => item.count > 0);
 
-  if (store.tasks.length === 0 && store.completions.length === 0) {
+  const habitsDoneToday = store.habits.filter(
+    (habit) => habit.status === "active" && habitDoneOn(habit, store.habitEntries, today),
+  ).length;
+  const activeHabits = store.habits.filter((habit) => habit.status === "active").length;
+  const visibleGoals = store.goals.filter(
+    (goal) => goal.status === "active" || goal.status === "completed",
+  );
+  const unlockedIds = new Set(store.badges.map((badge) => badge.id));
+
+  if (
+    store.tasks.length === 0 &&
+    store.completions.length === 0 &&
+    store.habits.length === 0 &&
+    store.goals.length === 0
+  ) {
     return (
       <>
         <PageHeading
           eyebrow="Progress"
           title="Weekly Progress"
-          body="Progress uses recorded completions only. No sample streaks or invented charts are shown."
+          body="Progress uses recorded tasks, habits, and goals only. No sample streaks or invented charts are shown."
         />
         <EmptyState
           title="Nothing to measure yet"
-          body="Add and complete a task. Counts appear from your own records."
+          body="Add a task, habit, or goal. Counts appear from your own records."
           icon="chart"
         />
+        <BadgeCollection unlockedIds={unlockedIds} badges={store.badges} />
       </>
     );
   }
@@ -61,7 +115,7 @@ export function ProgressBoard() {
       <PageHeading
         eyebrow="Progress"
         title="Weekly Progress"
-        body="These counts come from tasks and completions stored on this device."
+        body="These counts come from tasks, habits, and goals stored on this device."
       />
 
       <section className="surface-card mb-4 rounded-3xl p-4">
@@ -114,6 +168,53 @@ export function ProgressBoard() {
           </p>
         </section>
       </div>
+
+      <section className="mt-5">
+        <h2 className="font-serif text-2xl">Habits today</h2>
+        <p className="mt-1 text-sm text-muted">
+          {activeHabits === 0
+            ? "No active habits yet."
+            : `${habitsDoneToday} of ${activeHabits} habits checked in from recorded values.`}
+        </p>
+      </section>
+
+      <section className="mt-5">
+        <h2 className="font-serif text-2xl">Goals</h2>
+        {visibleGoals.length === 0 ? (
+          <div className="mt-3">
+            <EmptyState
+              title="No goals yet"
+              body="Create a goal from Add. Progress stays at the values you record."
+              icon="spark"
+            />
+          </div>
+        ) : (
+          <ul className="mt-3 space-y-3">
+            {visibleGoals.map((goal) => (
+              <li key={goal.id} className="surface-card rounded-3xl p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="font-semibold">{goal.title}</p>
+                    <p className="text-sm text-muted">
+                      {goal.area} · {goal.current} / {goal.target} {goal.unit}
+                      {goal.status === "completed" ? " · Reached" : ""}
+                    </p>
+                  </div>
+                  <p className="font-serif text-2xl text-green-700">{goalProgress(goal)}%</p>
+                </div>
+                <div className="mt-3 h-2 overflow-hidden rounded-full bg-beige-100">
+                  <div
+                    className="progress-fill h-full rounded-full bg-green-700"
+                    style={{ width: `${goalProgress(goal)}%` }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <BadgeCollection unlockedIds={unlockedIds} badges={store.badges} />
 
       <section className="mt-5">
         <h2 className="font-serif text-2xl">This week by area</h2>

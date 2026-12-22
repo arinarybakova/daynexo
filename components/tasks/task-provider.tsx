@@ -11,11 +11,22 @@ import {
 } from "react";
 import { toLocalDate } from "@/lib/dates";
 import {
+  clearBadgeToast,
+  getBadgeToastSnapshot,
+  getServerBadgeToastSnapshot,
   getServerTaskStoreSnapshot,
   getTaskStoreSnapshot,
+  subscribeBadgeToast,
   subscribeTaskStore,
   updateTaskStore,
 } from "@/lib/task-store";
+import {
+  applyGoalDelta,
+  applyGoalProgressFromHabit,
+  createHabitEntry,
+  habitEntryFor,
+  isActiveHabit,
+} from "@/lib/habits";
 import {
   completionFor,
   createId,
@@ -23,6 +34,9 @@ import {
   todayTasks,
   withUpdatedSchedule,
   type AreaName,
+  type Goal,
+  type Habit,
+  type HabitKind,
   type Recurrence,
   type Task,
   type TaskStore,
@@ -33,6 +47,7 @@ type TaskInput = {
   area: AreaName;
   recurrence: Recurrence;
   tags: string[];
+  goalId?: string;
 };
 
 type TaskContextValue = {
@@ -54,6 +69,30 @@ type TaskContextValue = {
   undoTask: (taskId: string, date?: string) => void;
   isCompleteToday: (taskId: string) => boolean;
   isOverdue: (task: Task) => boolean;
+  habits: Habit[];
+  goals: Goal[];
+  addHabit: (input: {
+    title: string;
+    area: AreaName;
+    kind: HabitKind;
+    unit: string;
+    target: number;
+    goalId?: string;
+  }) => void;
+  pauseHabit: (habitId: string) => void;
+  resumeHabit: (habitId: string) => void;
+  archiveHabit: (habitId: string) => void;
+  restoreHabit: (habitId: string) => void;
+  checkInHabit: (habitId: string, value: number, date?: string) => void;
+  undoHabit: (habitId: string, date?: string) => void;
+  addGoal: (input: { title: string; area: AreaName; target: number; unit: string }) => void;
+  updateGoalProgress: (goalId: string, current: number) => void;
+  pauseGoal: (goalId: string) => void;
+  resumeGoal: (goalId: string) => void;
+  archiveGoal: (goalId: string) => void;
+  restoreGoal: (goalId: string) => void;
+  newBadgeId: string | null;
+  clearNewBadge: () => void;
 };
 
 const TaskContext = createContext<TaskContextValue | null>(null);
@@ -66,6 +105,11 @@ export function TaskProvider({ children }: { children: ReactNode }) {
   );
   const [addOpen, setAddOpenState] = useState(false);
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
+  const newBadgeId = useSyncExternalStore(
+    subscribeBadgeToast,
+    getBadgeToastSnapshot,
+    getServerBadgeToastSnapshot,
+  );
   const today = toLocalDate();
   const editingTask = store.tasks.find((task) => task.id === editingTaskId) ?? null;
 
@@ -101,6 +145,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
         createdAt: new Date().toISOString(),
         status: "active",
         tags: input.tags,
+        goalId: input.goalId,
       };
 
       updateTaskStore((current) => ({ ...current, tasks: [task, ...current.tasks] }));
@@ -125,6 +170,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
                 title,
                 area: input.area,
                 tags: input.tags,
+                goalId: input.goalId,
                 ...withUpdatedSchedule(task, input.recurrence, today),
               }
             : task,
@@ -198,6 +244,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
           return current;
         }
 
+        const task = current.tasks.find((item) => item.id === taskId);
         return {
           ...current,
           completions: [
@@ -209,6 +256,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
             },
             ...current.completions,
           ],
+          goals: applyGoalDelta(current.goals, task?.goalId, 1),
         };
       });
     },
@@ -221,15 +269,192 @@ export function TaskProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      updateTaskStore((current) => ({
-        ...current,
-        completions: current.completions.filter(
-          (completion) => !(completion.taskId === taskId && completion.completedOn === date),
-        ),
-      }));
+      updateTaskStore((current) => {
+        if (!completionFor(current.completions, taskId, date)) {
+          return current;
+        }
+
+        const task = current.tasks.find((item) => item.id === taskId);
+        return {
+          ...current,
+          completions: current.completions.filter(
+            (completion) => !(completion.taskId === taskId && completion.completedOn === date),
+          ),
+          goals: applyGoalDelta(current.goals, task?.goalId, -1),
+        };
+      });
     },
     [today],
   );
+
+  const addHabit = useCallback(
+    (input: {
+      title: string;
+      area: AreaName;
+      kind: HabitKind;
+      unit: string;
+      target: number;
+      goalId?: string;
+    }) => {
+      const title = input.title.trim();
+      if (!title) {
+        return;
+      }
+
+      const habit: Habit = {
+        id: createId(),
+        title,
+        area: input.area,
+        kind: input.kind,
+        unit: input.unit.trim(),
+        target: input.kind === "binary" ? 1 : Math.max(1, input.target),
+        startDate: today,
+        createdAt: new Date().toISOString(),
+        status: "active",
+        goalId: input.goalId,
+      };
+
+      updateTaskStore((current) => ({ ...current, habits: [habit, ...current.habits] }));
+      setAddOpenState(false);
+    },
+    [today],
+  );
+
+  const setHabitStatus = useCallback((habitId: string, status: Habit["status"]) => {
+    updateTaskStore((current) => ({
+      ...current,
+      habits: current.habits.map((habit) =>
+        habit.id === habitId ? { ...habit, status } : habit,
+      ),
+    }));
+  }, []);
+
+  const pauseHabit = useCallback((habitId: string) => setHabitStatus(habitId, "paused"), [setHabitStatus]);
+  const resumeHabit = useCallback((habitId: string) => setHabitStatus(habitId, "active"), [setHabitStatus]);
+  const archiveHabit = useCallback((habitId: string) => setHabitStatus(habitId, "archived"), [setHabitStatus]);
+  const restoreHabit = useCallback((habitId: string) => setHabitStatus(habitId, "active"), [setHabitStatus]);
+
+  const checkInHabit = useCallback(
+    (habitId: string, value: number, date = today) => {
+      if (date > today) {
+        return;
+      }
+
+      updateTaskStore((current) => {
+        const habit = current.habits.find((item) => item.id === habitId);
+        if (!habit) {
+          return current;
+        }
+
+        const existing = habitEntryFor(current.habitEntries, habitId, date);
+        const previousValue = existing?.value ?? 0;
+        const nextValue = Math.max(0, value);
+        const habitEntries =
+          nextValue === 0
+            ? current.habitEntries.filter(
+                (entry) => !(entry.habitId === habitId && entry.date === date),
+              )
+            : existing
+              ? current.habitEntries.map((entry) =>
+                  entry.id === existing.id
+                    ? { ...entry, value: nextValue, recordedAt: new Date().toISOString() }
+                    : entry,
+                )
+              : [createHabitEntry(habitId, date, nextValue), ...current.habitEntries];
+
+        return {
+          ...current,
+          habitEntries,
+          goals: applyGoalProgressFromHabit(current.goals, habit, previousValue, nextValue),
+        };
+      });
+    },
+    [today],
+  );
+
+  const undoHabit = useCallback(
+    (habitId: string, date = today) => {
+      checkInHabit(habitId, 0, date);
+    },
+    [checkInHabit, today],
+  );
+
+  const addGoal = useCallback(
+    (input: { title: string; area: AreaName; target: number; unit: string }) => {
+      const title = input.title.trim();
+      if (!title || input.target <= 0) {
+        return;
+      }
+
+      const goal: Goal = {
+        id: createId(),
+        title,
+        area: input.area,
+        target: input.target,
+        unit: input.unit.trim() || "times",
+        current: 0,
+        createdAt: new Date().toISOString(),
+        status: "active",
+      };
+
+      updateTaskStore((current) => ({ ...current, goals: [goal, ...current.goals] }));
+      setAddOpenState(false);
+    },
+    [],
+  );
+
+  const updateGoalProgress = useCallback((goalId: string, currentValue: number) => {
+    updateTaskStore((current) => ({
+      ...current,
+      goals: current.goals.map((goal) => {
+        if (goal.id !== goalId) {
+          return goal;
+        }
+
+        const next = Math.max(0, currentValue);
+        let status = goal.status;
+        if (next >= goal.target && goal.status === "active") {
+          status = "completed";
+        } else if (next < goal.target && goal.status === "completed") {
+          status = "active";
+        }
+
+        return { ...goal, current: next, status };
+      }),
+    }));
+  }, []);
+
+  const setGoalStatus = useCallback((goalId: string, status: Goal["status"]) => {
+    updateTaskStore((current) => ({
+      ...current,
+      goals: current.goals.map((goal) =>
+        goal.id === goalId ? { ...goal, status } : goal,
+      ),
+    }));
+  }, []);
+
+  const pauseGoal = useCallback((goalId: string) => setGoalStatus(goalId, "paused"), [setGoalStatus]);
+  const resumeGoal = useCallback(
+    (goalId: string) => {
+      updateTaskStore((current) => ({
+        ...current,
+        goals: current.goals.map((goal) => {
+          if (goal.id !== goalId) {
+            return goal;
+          }
+          return {
+            ...goal,
+            status: goal.current >= goal.target && goal.target > 0 ? "completed" : "active",
+          };
+        }),
+      }));
+    },
+    [],
+  );
+  const archiveGoal = useCallback((goalId: string) => setGoalStatus(goalId, "archived"), [setGoalStatus]);
+  const restoreGoal = resumeGoal;
+
+  const clearNewBadge = useCallback(() => clearBadgeToast(), []);
 
   const value = useMemo<TaskContextValue>(
     () => ({
@@ -252,6 +477,23 @@ export function TaskProvider({ children }: { children: ReactNode }) {
       isCompleteToday: (taskId: string) =>
         Boolean(completionFor(store.completions, taskId, today)),
       isOverdue: (task: Task) => taskIsOverdue(task, store.completions, today),
+      habits: store.habits.filter(isActiveHabit),
+      goals: store.goals.filter((goal) => goal.status === "active" || goal.status === "completed"),
+      addHabit,
+      pauseHabit,
+      resumeHabit,
+      archiveHabit,
+      restoreHabit,
+      checkInHabit,
+      undoHabit,
+      addGoal,
+      updateGoalProgress,
+      pauseGoal,
+      resumeGoal,
+      archiveGoal,
+      restoreGoal,
+      newBadgeId,
+      clearNewBadge,
     }),
     [
       addOpen,
@@ -269,6 +511,21 @@ export function TaskProvider({ children }: { children: ReactNode }) {
       today,
       undoTask,
       updateTask,
+      addHabit,
+      pauseHabit,
+      resumeHabit,
+      archiveHabit,
+      restoreHabit,
+      checkInHabit,
+      undoHabit,
+      addGoal,
+      updateGoalProgress,
+      pauseGoal,
+      resumeGoal,
+      archiveGoal,
+      restoreGoal,
+      newBadgeId,
+      clearNewBadge,
     ],
   );
 

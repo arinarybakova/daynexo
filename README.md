@@ -19,6 +19,9 @@ This repository currently has:
 - Backup export from Settings
 - Empty states with no sample statistics
 - Visual makeover toward the personal dashboard mockup: heart mark, area tiles, weekly progress, Today tasks, and Me profile. Counts come from saved records only. Calories stay unconnected until an activity source exists.
+- Habits with yes/no or numeric daily check-ins, optional links to goals
+- Goals with recorded progress, pause, and archive
+- Automatic badges that unlock once from saved activity. Missed days do not remove a badge that was already earned.
 
 Restore of a backup file is later. Monthly tasks due on the 29th to 31st use the last day of shorter months. A missed repeat shows once as overdue. Editing a repeat keeps earlier planned days on the old rule.
 

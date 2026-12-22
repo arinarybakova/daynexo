@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { AddTaskButton } from "@/components/layout/add-task-button";
 import { BottomNav, SideNav } from "@/components/layout/nav-links";
 import { ShellAvatar } from "@/components/layout/shell-avatar";
+import { BadgeToast } from "@/components/achievements/badge-toast";
 import { AddTaskSheet } from "@/components/tasks/add-task-sheet";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { LeafWash } from "@/components/ui/leaf-wash";
@@ -43,6 +44,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
       <BottomNav />
       <AddTaskSheet />
+      <BadgeToast />
     </div>
   );
 }

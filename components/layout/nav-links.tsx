@@ -100,7 +100,7 @@ export function BottomNav() {
         <li className="flex justify-center">
           <button
             type="button"
-            aria-label="Add task"
+            aria-label="Add task, habit, or goal"
             onClick={() => setAddOpen(true)}
             className="-mt-5 flex h-14 w-14 items-center justify-center rounded-full bg-purple-600 text-white shadow-[0_10px_22px_rgba(155,123,199,0.4)]"
           >

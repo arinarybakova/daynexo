@@ -4,8 +4,10 @@ import Link from "next/link";
 import { AreaIcon } from "@/components/ui/area-icon";
 import { AvatarMark } from "@/components/ui/avatar-mark";
 import { EmptyState } from "@/components/ui/empty-state";
+import { HabitList } from "@/components/today/habit-list";
 import { useProfile } from "@/components/profile/profile-provider";
 import { useTasks } from "@/components/tasks/task-provider";
+import { BADGES, goalProgress } from "@/lib/habits";
 import { AREA_MARKS } from "@/lib/area-marks";
 import { formatLongDate } from "@/lib/dates";
 import { LIFE_AREAS } from "@/lib/navigation";
@@ -117,7 +119,9 @@ export function TodayBoard() {
             </p>
             <div className="mt-3 flex justify-between gap-1">
               {week.days.map((day, index) => {
-                const dayDone = store.completions.some((completion) => completion.completedOn === day);
+                const dayDone =
+                  store.completions.some((completion) => completion.completedOn === day) ||
+                  store.habitEntries.some((entry) => entry.date === day && entry.value > 0);
                 return (
                   <div key={day} className="flex flex-1 flex-col items-center gap-1">
                     <span
@@ -135,6 +139,43 @@ export function TodayBoard() {
           </div>
         </div>
       </section>
+
+      <HabitList />
+
+      {store.goals.filter((goal) => goal.status === "active" || goal.status === "completed").length >
+      0 ? (
+        <section className="surface-card mb-4 rounded-3xl p-4">
+          <h2 className="font-serif text-xl">Goals</h2>
+          <ul className="mt-3 space-y-3">
+            {store.goals
+              .filter((goal) => goal.status === "active" || goal.status === "completed")
+              .map((goal) => (
+                <li key={goal.id}>
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="font-semibold">{goal.title}</p>
+                    <p className="text-sm text-muted">
+                      {goal.current} / {goal.target} {goal.unit}
+                    </p>
+                  </div>
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-beige-100">
+                    <div
+                      className="progress-fill h-full rounded-full bg-purple-600"
+                      style={{ width: `${goalProgress(goal)}%` }}
+                    />
+                  </div>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {store.badges.length > 0 ? (
+        <p className="mb-4 text-sm text-muted">
+          Latest badge:{" "}
+          {BADGES.find((badge) => badge.id === store.badges[store.badges.length - 1]?.id)?.name ??
+            "Unlocked"}
+        </p>
+      ) : null}
 
       {tasks.length === 0 ? (
         <EmptyState

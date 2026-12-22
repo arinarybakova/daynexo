@@ -44,6 +44,7 @@ export type Task = {
   archivedOn?: string;
   schedule?: ScheduleRevision[];
   tags?: string[];
+  goalId?: string;
 };
 
 export type Completion = {
@@ -53,12 +54,65 @@ export type Completion = {
   completedOn: string;
 };
 
+export type HabitKind = "binary" | "numeric";
+export type HabitStatus = "active" | "paused" | "archived";
+export type GoalStatus = "active" | "paused" | "archived" | "completed";
+
+export type Habit = {
+  id: string;
+  title: string;
+  area: AreaName;
+  kind: HabitKind;
+  unit: string;
+  target: number;
+  startDate: string;
+  createdAt: string;
+  status: HabitStatus;
+  goalId?: string;
+};
+
+export type HabitEntry = {
+  id: string;
+  habitId: string;
+  date: string;
+  value: number;
+  recordedAt: string;
+};
+
+export type Goal = {
+  id: string;
+  title: string;
+  area: AreaName;
+  target: number;
+  unit: string;
+  current: number;
+  createdAt: string;
+  status: GoalStatus;
+};
+
+export type BadgeUnlock = {
+  id: string;
+  unlockedOn: string;
+  unlockedAt: string;
+};
+
 export type TaskStore = {
   tasks: Task[];
   completions: Completion[];
+  habits: Habit[];
+  habitEntries: HabitEntry[];
+  goals: Goal[];
+  badges: BadgeUnlock[];
 };
 
-export const EMPTY_STORE: TaskStore = { tasks: [], completions: [] };
+export const EMPTY_STORE: TaskStore = {
+  tasks: [],
+  completions: [],
+  habits: [],
+  habitEntries: [],
+  goals: [],
+  badges: [],
+};
 
 export function createId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -99,10 +153,14 @@ export function readStore(): TaskStore {
       return EMPTY_STORE;
     }
 
-    const parsed = JSON.parse(raw) as TaskStore;
+    const parsed = JSON.parse(raw) as Partial<TaskStore>;
     const store = {
       tasks: Array.isArray(parsed.tasks) ? parsed.tasks.map(normalizeTask) : [],
       completions: Array.isArray(parsed.completions) ? parsed.completions : [],
+      habits: Array.isArray(parsed.habits) ? parsed.habits : [],
+      habitEntries: Array.isArray(parsed.habitEntries) ? parsed.habitEntries : [],
+      goals: Array.isArray(parsed.goals) ? parsed.goals : [],
+      badges: Array.isArray(parsed.badges) ? parsed.badges : [],
     };
 
     if (legacy) {

@@ -2,7 +2,12 @@ import { addDays, daysInRange, startOfWeek } from "@/lib/dates";
 import { isActiveTask, isDueOn, type TaskStore } from "@/lib/tasks";
 
 export function completionDays(store: TaskStore): Set<string> {
-  return new Set(store.completions.map((completion) => completion.completedOn));
+  return new Set([
+    ...store.completions.map((completion) => completion.completedOn),
+    ...(store.habitEntries ?? [])
+      .filter((entry) => entry.value > 0)
+      .map((entry) => entry.date),
+  ]);
 }
 
 export function currentStreak(store: TaskStore, today: string): number {
