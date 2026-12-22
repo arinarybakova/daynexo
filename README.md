@@ -18,7 +18,7 @@ This repository currently has:
 - Progress shows today’s completion count, this week’s completions, and area totals from recorded activity
 - Backup export from Settings
 - Empty states with no sample statistics
-- Soft visual makeover: Daynexo mark, atmospheric background, Lucide nav icons, illustrated area art, Today greeting with avatar, and a filled avatar gallery
+- Visual makeover toward the personal dashboard mockup: heart mark, area tiles, weekly progress, Today tasks, and Me profile. Counts come from saved records only. Calories stay unconnected until an activity source exists.
 
 Restore of a backup file is later. Monthly tasks due on the 29th to 31st use the last day of shorter months. A missed repeat shows once as overdue. Editing a repeat keeps earlier planned days on the old rule.
 

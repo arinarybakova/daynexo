@@ -1,24 +1,22 @@
 export function BrandMark({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
-  const box = size === "sm" ? "h-9 w-9" : size === "lg" ? "h-14 w-14" : "h-11 w-11";
+  const box = size === "sm" ? "h-9 w-9" : size === "lg" ? "h-12 w-12" : "h-10 w-10";
 
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex items-center justify-center rounded-[1.15rem] bg-green-100 text-green-700 ${box}`}
+      className={`inline-flex items-center justify-center rounded-[0.95rem] bg-green-700 text-white shadow-[0_8px_18px_rgba(79,154,98,0.28)] ${box}`}
     >
-      <svg viewBox="0 0 40 40" className="h-[70%] w-[70%]" fill="none">
-        <circle cx="20" cy="18" r="7.5" fill="#C4A35A" opacity="0.9" />
+      <svg viewBox="0 0 32 32" className="h-[62%] w-[62%]" fill="none">
         <path
-          d="M6 27.5c4.2-3.4 8.2-5 14-5s9.8 1.6 14 5"
-          stroke="#557A5C"
-          strokeWidth="2.4"
-          strokeLinecap="round"
+          d="M16 26s-9.2-5.6-9.2-12A5.1 5.1 0 0 1 16 9.2 5.1 5.1 0 0 1 25.2 14C25.2 20.4 16 26 16 26Z"
+          fill="white"
         />
         <path
-          d="M9 31.5c3.4-2.2 6.8-3.2 11-3.2s7.6 1 11 3.2"
-          stroke="#9270B8"
+          d="m11.2 15.4 3.1 3.1 6.6-6.8"
+          stroke="#4f9a62"
           strokeWidth="2.2"
           strokeLinecap="round"
+          strokeLinejoin="round"
         />
       </svg>
     </span>

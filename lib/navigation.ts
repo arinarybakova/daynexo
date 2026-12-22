@@ -1,9 +1,16 @@
 export const NAV_ITEMS = [
   { href: "/", label: "Today", description: "Daily overview" },
+  { href: "/progress", label: "Progress", description: "Statistics and goals" },
+  { href: "/planner", label: "Planner", description: "Calendar and history" },
+  { href: "/settings", label: "Me", description: "Profile and privacy" },
+] as const;
+
+export const SIDE_NAV_ITEMS = [
+  { href: "/", label: "Today", description: "Daily overview" },
   { href: "/planner", label: "Planner", description: "Calendar and history" },
   { href: "/progress", label: "Progress", description: "Statistics and goals" },
   { href: "/areas", label: "Areas", description: "Life areas" },
-  { href: "/settings", label: "Settings", description: "Profile and privacy" },
+  { href: "/settings", label: "Me", description: "Profile and privacy" },
 ] as const;
 
 export const LIFE_AREAS = [

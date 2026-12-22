@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { AreaIcon } from "@/components/ui/area-icon";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeading } from "@/components/ui/page-heading";
 import { useTasks } from "@/components/tasks/task-provider";
@@ -266,9 +267,9 @@ export function PlannerBoard() {
   return (
     <>
       <PageHeading
-        eyebrow="Planner"
-        title="Calendar and history"
-        body="Planned dates and completion dates stay separate. Choose a day to see what was due and what was done."
+        eyebrow="Planner / Calendar"
+        title="Plan, Track & Look Back"
+        body="See what you did, stay consistent, and keep planned dates separate from completion dates."
       />
 
       <div className="mb-4 space-y-3">
@@ -278,10 +279,11 @@ export function PlannerBoard() {
               key={item}
               type="button"
               onClick={() => chooseArea(item)}
-              className={`rounded-full px-3 py-1.5 text-sm ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm ${
                 area === item ? "bg-green-700 text-white" : "bg-beige-100 text-ink"
               }`}
             >
+              {item !== "All" ? <AreaIcon area={item} size="sm" /> : null}
               {item}
             </button>
           ))}
@@ -400,7 +402,13 @@ export function PlannerBoard() {
       </div>
 
       <div className="mb-4 flex flex-wrap gap-2">
-        {(["Month", "Week", "Agenda"] as PlannerView[]).map((item) => (
+        {(
+          [
+            ["Month", "Calendar"],
+            ["Week", "Planner"],
+            ["Agenda", "History"],
+          ] as const
+        ).map(([item, label]) => (
           <button
             key={item}
             type="button"
@@ -409,7 +417,7 @@ export function PlannerBoard() {
               view === item ? "bg-green-700 text-white" : "bg-beige-100 text-ink"
             }`}
           >
-            {item}
+            {label}
           </button>
         ))}
       </div>

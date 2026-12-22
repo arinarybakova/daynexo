@@ -4,12 +4,14 @@ import { BottomNav, SideNav } from "@/components/layout/nav-links";
 import { ShellAvatar } from "@/components/layout/shell-avatar";
 import { AddTaskSheet } from "@/components/tasks/add-task-sheet";
 import { BrandMark } from "@/components/ui/brand-mark";
+import { LeafWash } from "@/components/ui/leaf-wash";
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-dvh text-ink">
-      <div className="mx-auto flex min-h-dvh w-full max-w-6xl">
-        <aside className="hidden w-64 shrink-0 border-r border-line/80 bg-surface/55 px-4 py-6 backdrop-blur-md md:block">
+    <div className="relative min-h-dvh text-ink">
+      <LeafWash />
+      <div className="relative mx-auto flex min-h-dvh w-full max-w-6xl">
+        <aside className="hidden w-64 shrink-0 border-r border-line/70 bg-surface/60 px-4 py-6 backdrop-blur-md md:block">
           <div className="flex items-center gap-3">
             <BrandMark size="lg" />
             <div>
@@ -23,23 +25,20 @@ export function AppShell({ children }: { children: ReactNode }) {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-10 flex items-center justify-between border-b border-line/80 bg-background/75 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md md:px-8">
-            <div className="flex items-center gap-3">
-              <div className="md:hidden">
-                <BrandMark size="sm" />
-              </div>
-              <div>
-                <p className="font-serif text-xl md:hidden">Daynexo</p>
-                <p className="hidden text-sm text-muted md:block">Local only</p>
-              </div>
+          <header className="sticky top-0 z-10 flex items-center justify-between bg-background/70 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md md:border-b md:border-line/70 md:px-8">
+            <div className="flex items-center gap-2.5">
+              <BrandMark size="sm" />
+              <p className="font-serif text-2xl tracking-tight">Daynexo</p>
             </div>
             <div className="flex items-center gap-3">
+              <div className="hidden md:block">
+                <AddTaskButton />
+              </div>
               <ShellAvatar />
-              <AddTaskButton />
             </div>
           </header>
 
-          <main className="page-enter flex-1 px-4 py-5 pb-28 md:px-8 md:pb-8">{children}</main>
+          <main className="page-enter flex-1 px-4 py-4 pb-36 md:px-8 md:pb-8">{children}</main>
         </div>
       </div>
       <BottomNav />

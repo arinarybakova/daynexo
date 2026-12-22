@@ -1,20 +1,22 @@
 @import "tailwindcss";
 
 :root {
-  --green-700: #557a5c;
-  --green-100: #e7f0e5;
-  --beige-50: #faf7f0;
-  --beige-100: #f1ebdd;
-  --purple-600: #9270b8;
-  --purple-100: #f0e8f7;
-  --ink: #29352e;
-  --muted: #788279;
-  --border: #e8e8df;
+  --green-700: #4f9a62;
+  --green-100: #e5f4e8;
+  --beige-50: #fbf6f1;
+  --beige-100: #f4ebe3;
+  --purple-600: #9b7bc7;
+  --purple-100: #f3eafb;
+  --ink: #2c3330;
+  --muted: #8a847c;
+  --border: #efe4da;
   --background: var(--beige-50);
   --foreground: var(--ink);
-  --surface: #fffdf8;
-  --shadow-soft: 0 10px 28px rgba(41, 53, 46, 0.06);
-  --shadow-lift: 0 14px 36px rgba(41, 53, 46, 0.08);
+  --surface: #fffdfb;
+  --shadow-soft: 0 12px 30px rgba(92, 72, 58, 0.08);
+  --shadow-lift: 0 16px 36px rgba(92, 72, 58, 0.1);
+  --pink-soft: #fdecef;
+  --peach-soft: #fff1e6;
 }
 
 @theme inline {
@@ -43,9 +45,9 @@ body {
 
 body {
   background:
-    radial-gradient(ellipse 90% 55% at 12% -8%, rgba(231, 240, 229, 0.95), transparent 58%),
-    radial-gradient(ellipse 70% 45% at 96% 4%, rgba(240, 232, 247, 0.7), transparent 52%),
-    radial-gradient(ellipse 60% 40% at 50% 100%, rgba(241, 235, 221, 0.55), transparent 55%),
+    radial-gradient(ellipse 80% 50% at 0% 0%, rgba(229, 244, 232, 0.9), transparent 55%),
+    radial-gradient(ellipse 70% 45% at 100% 0%, rgba(243, 234, 251, 0.85), transparent 50%),
+    radial-gradient(ellipse 60% 40% at 80% 100%, rgba(253, 236, 239, 0.7), transparent 55%),
     var(--background);
   background-attachment: fixed;
   color: var(--foreground);
@@ -87,10 +89,21 @@ body {
 }
 
 .surface-card {
-  border: 1px solid var(--border);
-  background: color-mix(in srgb, var(--surface) 92%, white);
+  border: 1px solid color-mix(in srgb, var(--border) 80%, white);
+  background: color-mix(in srgb, var(--surface) 94%, white);
   box-shadow: var(--shadow-soft);
-  backdrop-filter: blur(8px);
+}
+
+.leaf-wash {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.leaf-wash svg {
+  position: absolute;
+  opacity: 0.28;
 }
 
 .nav-icon {

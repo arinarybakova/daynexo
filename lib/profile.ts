@@ -2,12 +2,12 @@ export const PROFILE_STORE_KEY = "daynexo.profile.v1";
 export const LEGACY_PROFILE_STORE_KEY = "my-life.profile.v1";
 
 export const AVATARS = [
-  { id: "leaf", label: "Leaf", accent: "#557A5C" },
-  { id: "sun", label: "Sun", accent: "#C4A35A" },
-  { id: "paw", label: "Paw", accent: "#9270B8" },
-  { id: "book", label: "Book", accent: "#6B8F71" },
-  { id: "home", label: "Home", accent: "#8A7355" },
-  { id: "star", label: "Star", accent: "#B07AA8" },
+  { id: "leaf", label: "Lea", accent: "#5EAE6E", hair: "#3F6B48", skin: "#F3C7A8" },
+  { id: "sun", label: "Sunny", accent: "#E0A24A", hair: "#C9843A", skin: "#F6D0B0" },
+  { id: "paw", label: "Nia", accent: "#9B7BC7", hair: "#6B4E8A", skin: "#E8B894" },
+  { id: "book", label: "Remy", accent: "#6B8F71", hair: "#4A4038", skin: "#F0C8A4" },
+  { id: "home", label: "Home", accent: "#D4A06A", hair: "#8A5A3A", skin: "#F4CDB0" },
+  { id: "star", label: "Star", accent: "#C984B0", hair: "#7A4A68", skin: "#F2C4B0" },
 ] as const;
 
 export type AvatarId = (typeof AVATARS)[number]["id"];

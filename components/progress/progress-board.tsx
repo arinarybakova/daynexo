@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeading } from "@/components/ui/page-heading";
 import { useTasks } from "@/components/tasks/task-provider";
 import { addDays, formatLongDate, startOfWeek } from "@/lib/dates";
+import { currentStreak, weekPlanStats } from "@/lib/progress";
 import { AREAS, todayTasks, type AreaName } from "@/lib/tasks";
 
 export function ProgressBoard() {
@@ -17,6 +18,13 @@ export function ProgressBoard() {
   ).length;
   const weekStart = startOfWeek(today);
   const weekEnd = addDays(weekStart, 6);
+  const week = weekPlanStats(store, today);
+  const streak = currentStreak(store, today);
+  const weekdayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const dayCounts = week.days.map(
+    (day) => store.completions.filter((completion) => completion.completedOn === day).length,
+  );
+  const maxDayCount = Math.max(1, ...dayCounts);
   const weekCompletions = store.completions
     .filter(
       (completion) => completion.completedOn >= weekStart && completion.completedOn <= weekEnd,
@@ -36,7 +44,7 @@ export function ProgressBoard() {
       <>
         <PageHeading
           eyebrow="Progress"
-          title="Statistics and goals"
+          title="Weekly Progress"
           body="Progress uses recorded completions only. No sample streaks or invented charts are shown."
         />
         <EmptyState
@@ -52,9 +60,35 @@ export function ProgressBoard() {
     <>
       <PageHeading
         eyebrow="Progress"
-        title="Statistics and goals"
+        title="Weekly Progress"
         body="These counts come from tasks and completions stored on this device."
       />
+
+      <section className="surface-card mb-4 rounded-3xl p-4">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold">This week</p>
+            <p className="text-sm text-muted">
+              {week.completed} of {week.planned} planned items completed
+            </p>
+          </div>
+          <p className="font-serif text-3xl text-green-700">{week.percent}%</p>
+        </div>
+        <div className="mt-4 flex h-28 items-end gap-2">
+          {dayCounts.map((count, index) => (
+            <div key={week.days[index]} className="flex flex-1 flex-col items-center gap-1">
+              <div
+                className="w-full rounded-t-xl bg-green-700"
+                style={{ height: `${Math.max(10, (count / maxDayCount) * 88)}px` }}
+              />
+              <span className="text-[10px] text-muted">{weekdayLabels[index]}</span>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-sm text-muted">
+          Current streak: {streak} {streak === 1 ? "day" : "days"} with at least one completion
+        </p>
+      </section>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <section className="surface-card rounded-3xl p-4">

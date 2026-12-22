@@ -8,7 +8,7 @@ export default function SettingsPage() {
   return (
     <>
       <PageHeading
-        eyebrow="Settings"
+        eyebrow="Me"
         title="Profile and privacy"
         body="This version stays on this device. Accounts, cloud sync, and App Store distribution are not part of this local version."
       />
