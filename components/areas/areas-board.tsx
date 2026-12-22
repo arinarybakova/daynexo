@@ -32,7 +32,7 @@ export function AreasBoard() {
                 className="surface-card block rounded-3xl px-4 py-4 transition-transform hover:-translate-y-0.5"
               >
                 <div className="flex items-start gap-3">
-                  <AreaIcon area={area.name} />
+                  <AreaIcon area={area.name} size="lg" />
                   <div className="min-w-0">
                     <p className="font-semibold">{area.name}</p>
                     <p className="mt-1 text-sm text-muted">{area.hint}</p>

@@ -1,6 +1,7 @@
 "use client";
 
 import { AreaIcon } from "@/components/ui/area-icon";
+import { AvatarMark } from "@/components/ui/avatar-mark";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useProfile } from "@/components/profile/profile-provider";
 import { useTasks } from "@/components/tasks/task-provider";
@@ -32,16 +33,19 @@ export function TodayBoard() {
 
   return (
     <>
-      <header className="mb-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-purple-600">Today</p>
-        <h1 className="mt-1 font-serif text-3xl tracking-tight md:text-4xl">
-          {greeting}
-          {namePart}
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
-          {formatLongDate(today)}. Due today, one overdue item if a repeat was missed, and today’s
-          completions.
-        </p>
+      <header className="mb-5 flex items-start gap-3">
+        <AvatarMark avatarId={profile.avatarId} size="md" />
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-purple-600">Today</p>
+          <h1 className="mt-1 font-serif text-3xl tracking-tight md:text-4xl">
+            {greeting}
+            {namePart}
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
+            {formatLongDate(today)}. Due today, one overdue item if a repeat was missed, and today’s
+            completions.
+          </p>
+        </div>
       </header>
 
       {tasks.length === 0 ? (

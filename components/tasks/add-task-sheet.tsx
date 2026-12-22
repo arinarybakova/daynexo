@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { AreaIcon } from "@/components/ui/area-icon";
 import { useTasks } from "@/components/tasks/task-provider";
 import {
   AREAS,
@@ -84,7 +85,7 @@ function TaskForm({ task }: { task: Task | null }) {
       />
       <form
         onSubmit={onSubmit}
-        className="relative z-10 w-full max-w-md rounded-3xl border border-line bg-surface p-5 shadow-lg"
+        className="surface-card relative z-10 max-h-[min(92dvh,42rem)] w-full max-w-md overflow-y-auto rounded-3xl p-5"
       >
         <h2 className="font-serif text-2xl">{editing ? "Edit task" : "Add a task"}</h2>
         <p className="mt-1 text-sm text-muted">
@@ -104,20 +105,30 @@ function TaskForm({ task }: { task: Task | null }) {
           />
         </label>
 
-        <label className="mt-3 block text-sm font-semibold">
-          Area
-          <select
-            value={area}
-            onChange={(event) => setArea(event.target.value as AreaName)}
-            className="mt-1 w-full rounded-2xl border border-line bg-background px-3 py-2.5 font-normal"
-          >
-            {AREAS.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
-        </label>
+        <fieldset className="mt-3">
+          <legend className="text-sm font-semibold">Area</legend>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            {AREAS.map((item) => {
+              const selected = area === item;
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setArea(item)}
+                  className={`flex items-center gap-2 rounded-2xl border px-2.5 py-2 text-left text-sm font-semibold ${
+                    selected
+                      ? "border-green-700 bg-green-100 text-ink"
+                      : "border-line bg-background text-muted"
+                  }`}
+                >
+                  <AreaIcon area={item} size="sm" />
+                  {item}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
 
         <label className="mt-3 block text-sm font-semibold">
           Tags

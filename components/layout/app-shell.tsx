@@ -3,14 +3,20 @@ import { AddTaskButton } from "@/components/layout/add-task-button";
 import { BottomNav, SideNav } from "@/components/layout/nav-links";
 import { ShellAvatar } from "@/components/layout/shell-avatar";
 import { AddTaskSheet } from "@/components/tasks/add-task-sheet";
+import { BrandMark } from "@/components/ui/brand-mark";
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh text-ink">
       <div className="mx-auto flex min-h-dvh w-full max-w-6xl">
         <aside className="hidden w-64 shrink-0 border-r border-line/80 bg-surface/55 px-4 py-6 backdrop-blur-md md:block">
-          <p className="font-serif text-3xl tracking-tight">Daynexo</p>
-          <p className="mt-1 text-sm text-muted">A calm place for real life</p>
+          <div className="flex items-center gap-3">
+            <BrandMark size="lg" />
+            <div>
+              <p className="font-serif text-3xl tracking-tight">Daynexo</p>
+              <p className="mt-1 text-sm text-muted">A calm place for real life</p>
+            </div>
+          </div>
           <div className="mt-7">
             <SideNav />
           </div>
@@ -20,7 +26,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <header className="sticky top-0 z-10 flex items-center justify-between border-b border-line/80 bg-background/75 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md md:px-8">
             <div className="flex items-center gap-3">
               <div className="md:hidden">
-                <ShellAvatar />
+                <BrandMark size="sm" />
               </div>
               <div>
                 <p className="font-serif text-xl md:hidden">Daynexo</p>
@@ -28,9 +34,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <div className="hidden md:block">
-                <ShellAvatar />
-              </div>
+              <ShellAvatar />
               <AddTaskButton />
             </div>
           </header>
