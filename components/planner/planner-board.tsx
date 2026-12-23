@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarEvents } from "@/components/calendar/calendar-events";
 import { AreaIcon } from "@/components/ui/area-icon";
 import { AvatarMark } from "@/components/ui/avatar-mark";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -684,6 +685,8 @@ export function PlannerBoard() {
             </div>
           </div>
         </div>
+
+        <CalendarEvents key={selected} day={selected} />
 
         <div>
           <h3 className="text-sm font-semibold text-purple-600">Planned this day</h3>

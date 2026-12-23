@@ -167,18 +167,29 @@ export async function getValidAccessToken() {
   return refreshed.access_token;
 }
 
-export async function fetchPrimaryCalendarEvents(accessToken: string): Promise<CalendarEvent[]> {
-  const timeMin = new Date();
-  timeMin.setHours(0, 0, 0, 0);
-  const timeMax = new Date(timeMin);
-  timeMax.setDate(timeMax.getDate() + 7);
+function localDayBounds(from: string, to: string) {
+  const timeMin = new Date(`${from}T00:00:00`);
+  const timeMax = new Date(`${to}T00:00:00`);
+  timeMax.setDate(timeMax.getDate() + 1);
+  return { timeMin, timeMax };
+}
+
+export async function fetchPrimaryCalendarEvents(
+  accessToken: string,
+  range?: { from: string; to: string },
+): Promise<CalendarEvent[]> {
+  const fallbackStart = new Date();
+  fallbackStart.setHours(0, 0, 0, 0);
+  const fallbackEnd = new Date(fallbackStart);
+  fallbackEnd.setDate(fallbackEnd.getDate() + 7);
+  const bounds = range ? localDayBounds(range.from, range.to) : { timeMin: fallbackStart, timeMax: fallbackEnd };
 
   const params = new URLSearchParams({
-    timeMin: timeMin.toISOString(),
-    timeMax: timeMax.toISOString(),
+    timeMin: bounds.timeMin.toISOString(),
+    timeMax: bounds.timeMax.toISOString(),
     singleEvents: "true",
     orderBy: "startTime",
-    maxResults: "20",
+    maxResults: "50",
   });
 
   const response = await fetch(

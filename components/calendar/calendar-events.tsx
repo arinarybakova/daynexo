@@ -36,13 +36,20 @@ function formatEventStart(event: CalendarEvent) {
   }).format(date);
 }
 
-export function CalendarEvents({ compact = false }: { compact?: boolean }) {
+export function CalendarEvents({
+  compact = false,
+  day,
+}: {
+  compact?: boolean;
+  day?: string;
+}) {
   const [payload, setPayload] = useState<CalendarPayload | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    const query = day ? `?from=${day}&to=${day}` : "";
 
-    fetch("/api/calendar/events")
+    fetch(`/api/calendar/events${query}`)
       .then((response) => response.json())
       .then((data: CalendarPayload) => {
         if (!cancelled) {
@@ -68,7 +75,7 @@ export function CalendarEvents({ compact = false }: { compact?: boolean }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [day]);
 
   if (!payload) {
     return (

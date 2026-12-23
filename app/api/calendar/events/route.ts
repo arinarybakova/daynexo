@@ -5,10 +5,18 @@ import {
   readCalendarSession,
 } from "@/lib/google-calendar";
 
-export async function GET() {
+function isDateValue(value: string | null): value is string {
+  return Boolean(value && /^\d{4}-\d{2}-\d{2}$/.test(value));
+}
+
+export async function GET(request: Request) {
   const config = googleCalendarConfig();
   const session = await readCalendarSession();
   const connected = Boolean(session.accessToken || session.refreshToken);
+  const url = new URL(request.url);
+  const from = url.searchParams.get("from");
+  const to = url.searchParams.get("to");
+  const range = isDateValue(from) && isDateValue(to) && from <= to ? { from, to } : undefined;
 
   if (!config.configured) {
     return Response.json({
@@ -39,15 +47,18 @@ export async function GET() {
       });
     }
 
-    const events = await fetchPrimaryCalendarEvents(accessToken);
+    const events = await fetchPrimaryCalendarEvents(accessToken, range);
+    const emptyMessage = range
+      ? range.from === range.to
+        ? "No Google Calendar events on this day."
+        : "No Google Calendar events in this date range."
+      : "No Google Calendar events in the next 7 days.";
+
     return Response.json({
       configured: true,
       connected: true,
       events,
-      message:
-        events.length === 0
-          ? "No Google Calendar events in the next 7 days."
-          : "Events come from your connected Google Calendar.",
+      message: events.length === 0 ? emptyMessage : "Events come from your connected Google Calendar.",
     });
   } catch {
     return Response.json({
