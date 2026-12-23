@@ -20,5 +20,5 @@ export const LIFE_AREAS = [
   { name: "Career", hint: "Work and learning" },
   { name: "Business", hint: "Projects and admin" },
   { name: "Home", hint: "Cleaning and organisation" },
-  { name: "Finances", hint: "Manual money records later" },
+  { name: "Finances", hint: "Manual money records" },
 ] as const;

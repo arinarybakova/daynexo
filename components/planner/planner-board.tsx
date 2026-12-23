@@ -29,6 +29,7 @@ import {
 import {
   AREAS,
   completionFor,
+  isActiveTask,
   isDueOn,
   formatTags,
   showsAsPlanned,
@@ -462,6 +463,43 @@ export function PlannerBoard() {
         </div>
       </header>
 
+      <section className="surface-card mb-4 rounded-[1.6rem] p-4">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold">Weekly statistics</p>
+            <p className="text-xs text-muted">Completed activities by category this week</p>
+          </div>
+          <p className="font-serif text-2xl text-green-700">
+            {
+              store.completions.filter((completion) => {
+                const start = startOfWeek(today);
+                return completion.completedOn >= start && completion.completedOn <= addDays(start, 6);
+              }).length
+            }
+          </p>
+        </div>
+        <ul className="mt-3 grid grid-cols-7 gap-1">
+          {AREAS.map((item) => {
+            const start = startOfWeek(today);
+            const end = addDays(start, 6);
+            const count = store.completions.filter((completion) => {
+              const task = store.tasks.find((entry) => entry.id === completion.taskId);
+              return (
+                task?.area === item &&
+                completion.completedOn >= start &&
+                completion.completedOn <= end
+              );
+            }).length;
+            return (
+              <li key={item} className="text-center">
+                <AreaIcon area={item} size="sm" />
+                <p className="mt-1 text-xs font-semibold">{count}</p>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
       <div className="segmented-tabs mb-4">
         {(
           [
@@ -835,6 +873,23 @@ export function PlannerBoard() {
         </div>
       </section>
       ) : null}
+
+      <section className="surface-card mt-4 rounded-[1.6rem] p-4">
+        <h2 className="font-serif text-xl">Recurring overview</h2>
+        <ul className="mt-3 grid grid-cols-3 gap-2 text-center">
+          {(["daily", "weekly", "monthly"] as const).map((kind) => {
+            const count = store.tasks.filter(
+              (task) => isActiveTask(task) && task.recurrence.kind === kind,
+            ).length;
+            return (
+              <li key={kind} className="rounded-2xl bg-beige-50 px-2 py-3">
+                <p className="font-serif text-2xl text-green-700">{count}</p>
+                <p className="text-xs font-semibold capitalize text-muted">{kind}</p>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
     </>
   );
 }

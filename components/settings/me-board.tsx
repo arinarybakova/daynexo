@@ -9,6 +9,7 @@ import { InactiveTasks } from "@/components/settings/inactive-tasks";
 import { ProfileSettings } from "@/components/settings/profile-settings";
 import { useProfile } from "@/components/profile/profile-provider";
 import { useTasks } from "@/components/tasks/task-provider";
+import { AreaIcon } from "@/components/ui/area-icon";
 import { AvatarMark } from "@/components/ui/avatar-mark";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatShortDate } from "@/lib/dates";
@@ -47,13 +48,23 @@ export function MeBoard() {
           <p className="mt-1 text-sm text-muted">
             Your life, organised on this device.
           </p>
-          <p className="mt-1 text-xs text-muted">
-            {visibleGoals.length} {visibleGoals.length === 1 ? "goal" : "goals"} ·{" "}
-            {store.badges.length} {store.badges.length === 1 ? "achievement" : "achievements"} ·{" "}
-            {streak} day streak
-          </p>
         </div>
       </header>
+
+      <ul className="mb-4 grid grid-cols-3 gap-2">
+        <li className="surface-card rounded-[1.35rem] p-3 text-center">
+          <p className="font-serif text-2xl text-green-700">{visibleGoals.length}</p>
+          <p className="text-[11px] font-semibold text-muted">Goals</p>
+        </li>
+        <li className="surface-card rounded-[1.35rem] p-3 text-center">
+          <p className="font-serif text-2xl text-green-700">{store.badges.length}</p>
+          <p className="text-[11px] font-semibold text-muted">Achievements</p>
+        </li>
+        <li className="surface-card rounded-[1.35rem] p-3 text-center">
+          <p className="font-serif text-2xl text-green-700">{streak}</p>
+          <p className="text-[11px] font-semibold text-muted">Day streak</p>
+        </li>
+      </ul>
 
       <div className="segmented-tabs mb-4">
         {TABS.map((item) => {
@@ -89,12 +100,15 @@ export function MeBoard() {
                 {visibleGoals.map((goal) => (
                   <li key={goal.id} className="rounded-2xl bg-beige-50 px-3 py-3">
                     <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="font-semibold">{goal.title}</p>
-                        <p className="text-sm text-muted">
-                          {goal.area} · {goal.current} / {goal.target} {goal.unit}
-                          {goal.status === "completed" ? " · Reached" : ""}
-                        </p>
+                      <div className="flex items-start gap-3">
+                        <AreaIcon area={goal.area} size="sm" />
+                        <div>
+                          <p className="font-semibold">{goal.title}</p>
+                          <p className="text-sm text-muted">
+                            {goal.area} · {goal.current} / {goal.target} {goal.unit}
+                            {goal.status === "completed" ? " · Reached" : ""}
+                          </p>
+                        </div>
                       </div>
                       <p className="font-serif text-xl text-green-700">{goalProgress(goal)}%</p>
                     </div>
@@ -133,11 +147,11 @@ export function MeBoard() {
                   }`}
                 >
                   <span
-                    className={`mx-auto mb-2 grid h-14 w-14 place-items-center rounded-full text-xl ${
+                    className={`mx-auto mb-2 grid h-16 w-16 place-items-center rounded-full text-2xl ${
                       unlocked ? "bg-green-100 text-green-700" : "bg-surface text-muted"
                     }`}
                   >
-                    ★
+                    {unlocked ? "★" : "☆"}
                   </span>
                   <p className="text-xs font-semibold leading-4">{badge.name}</p>
                   <p className="mt-1 text-[10px] text-muted">

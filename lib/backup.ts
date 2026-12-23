@@ -1,8 +1,9 @@
+import type { FinanceStore } from "@/lib/finance";
 import { TASK_STORE_KEY, type TaskStore } from "@/lib/tasks";
 
 export type BackupFile = {
   app: "daynexo";
-  version: 3;
+  version: 4;
   exportedAt: string;
   storeKey: typeof TASK_STORE_KEY;
   tasks: TaskStore["tasks"];
@@ -15,12 +16,13 @@ export type BackupFile = {
   careItems: TaskStore["careItems"];
   careLogs: TaskStore["careLogs"];
   familyDates: TaskStore["familyDates"];
+  finance: FinanceStore;
 };
 
-export function buildBackup(store: TaskStore, exportedAt: string): BackupFile {
+export function buildBackup(store: TaskStore, exportedAt: string, finance: FinanceStore): BackupFile {
   return {
     app: "daynexo",
-    version: 3,
+    version: 4,
     exportedAt,
     storeKey: TASK_STORE_KEY,
     tasks: store.tasks,
@@ -33,6 +35,7 @@ export function buildBackup(store: TaskStore, exportedAt: string): BackupFile {
     careItems: store.careItems,
     careLogs: store.careLogs,
     familyDates: store.familyDates,
+    finance,
   };
 }
 

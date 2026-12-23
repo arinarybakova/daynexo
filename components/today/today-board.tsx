@@ -83,7 +83,9 @@ export function TodayBoard() {
                   ? "/pets"
                   : area.name === "Family"
                     ? "/family"
-                    : `/planner?area=${encodeURIComponent(area.name)}`
+                    : area.name === "Finances"
+                      ? "/finances"
+                      : `/planner?area=${encodeURIComponent(area.name)}`
               }
               className="area-tile flex flex-col items-center gap-1.5 rounded-[1.35rem] px-1 py-2.5 text-center"
             >

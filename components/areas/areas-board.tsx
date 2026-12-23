@@ -33,7 +33,9 @@ export function AreasBoard() {
                     ? "/pets"
                     : area.name === "Family"
                       ? "/family"
-                      : `/planner?area=${encodeURIComponent(area.name)}`
+                      : area.name === "Finances"
+                        ? "/finances"
+                        : `/planner?area=${encodeURIComponent(area.name)}`
                 }
                 className="surface-card block rounded-3xl px-4 py-4 transition-transform hover:-translate-y-0.5"
               >
