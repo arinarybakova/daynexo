@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Target, Trophy, UserRound } from "lucide-react";
 import { BackupExport } from "@/components/settings/backup-export";
+import { CalendarConnect } from "@/components/settings/calendar-connect";
 import { HabitsAndGoals } from "@/components/settings/habits-and-goals";
 import { InactiveTasks } from "@/components/settings/inactive-tasks";
 import { ProfileSettings } from "@/components/settings/profile-settings";
@@ -152,11 +153,12 @@ export function MeBoard() {
       {tab === "Profile" ? (
         <div className="space-y-4">
           <ProfileSettings />
+          <CalendarConnect />
           <BackupExport />
           <InactiveTasks />
           <EmptyState
-            title="Local-only for now"
-            body="Google Calendar, steps, calories, and MCP connections are planned later. Notification permissions and cloud sync will be added when those features exist."
+            title="Later connections"
+            body="Steps, calories, and MCP connections stay planned later. Notification permissions and cloud sync will be added when those features exist."
             icon="spark"
           />
         </div>

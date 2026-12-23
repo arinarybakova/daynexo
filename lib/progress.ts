@@ -7,6 +7,7 @@ export function completionDays(store: TaskStore): Set<string> {
     ...(store.habitEntries ?? [])
       .filter((entry) => entry.value > 0)
       .map((entry) => entry.date),
+    ...(store.careLogs ?? []).map((log) => log.completedOn),
   ]);
 }
 
@@ -21,6 +22,37 @@ export function currentStreak(store: TaskStore, today: string): number {
   }
 
   return streak;
+}
+
+export type ProgressRange = "week" | "month" | "30days";
+
+export function rangeBounds(today: string, range: ProgressRange) {
+  if (range === "month") {
+    return { start: `${today.slice(0, 8)}01`, end: today };
+  }
+
+  if (range === "30days") {
+    return { start: addDays(today, -29), end: today };
+  }
+
+  const start = startOfWeek(today);
+  return { start, end: addDays(start, 6) };
+}
+
+export function completionsInRange(store: TaskStore, start: string, end: string) {
+  return store.completions.filter(
+    (completion) => completion.completedOn >= start && completion.completedOn <= end,
+  );
+}
+
+export function activityByDay(store: TaskStore, start: string, end: string) {
+  return daysInRange(start, end).map((day) => ({
+    day,
+    count:
+      store.completions.filter((completion) => completion.completedOn === day).length +
+      store.habitEntries.filter((entry) => entry.date === day && entry.value > 0).length +
+      store.careLogs.filter((log) => log.completedOn === day).length,
+  }));
 }
 
 export function weekPlanStats(store: TaskStore, today: string) {

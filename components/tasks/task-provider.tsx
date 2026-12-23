@@ -28,6 +28,13 @@ import {
   isActiveHabit,
 } from "@/lib/habits";
 import {
+  nextDueAfterCompletion,
+  type CareItem,
+  type CareKind,
+  type FamilyDate,
+  type PetProfile,
+} from "@/lib/care";
+import {
   completionFor,
   createId,
   isOverdue as taskIsOverdue,
@@ -91,6 +98,26 @@ type TaskContextValue = {
   resumeGoal: (goalId: string) => void;
   archiveGoal: (goalId: string) => void;
   restoreGoal: (goalId: string) => void;
+  addPet: (input: { name: string; notes: string }) => void;
+  archivePet: (petId: string) => void;
+  addCareItem: (input: {
+    title: string;
+    kind: CareKind;
+    petIds: string[];
+    intervalDays: number | null;
+    nextDueOn: string;
+    notes: string;
+  }) => void;
+  completeCareItem: (careItemId: string, chosenNextDue?: string) => void;
+  undoCareItem: (careItemId: string) => void;
+  archiveCareItem: (careItemId: string) => void;
+  addFamilyDate: (input: {
+    title: string;
+    date: string;
+    repeatYearly: boolean;
+    notes: string;
+  }) => void;
+  removeFamilyDate: (familyDateId: string) => void;
   newBadgeId: string | null;
   clearNewBadge: () => void;
 };
@@ -454,6 +481,161 @@ export function TaskProvider({ children }: { children: ReactNode }) {
   const archiveGoal = useCallback((goalId: string) => setGoalStatus(goalId, "archived"), [setGoalStatus]);
   const restoreGoal = resumeGoal;
 
+  const addPet = useCallback((input: { name: string; notes: string }) => {
+    const name = input.name.trim();
+    if (!name) {
+      return;
+    }
+
+    const pet: PetProfile = {
+      id: createId(),
+      name,
+      notes: input.notes.trim(),
+      createdAt: new Date().toISOString(),
+      status: "active",
+    };
+
+    updateTaskStore((current) => ({ ...current, pets: [pet, ...current.pets] }));
+  }, []);
+
+  const archivePet = useCallback((petId: string) => {
+    updateTaskStore((current) => ({
+      ...current,
+      pets: current.pets.map((pet) =>
+        pet.id === petId ? { ...pet, status: "archived" } : pet,
+      ),
+    }));
+  }, []);
+
+  const addCareItem = useCallback(
+    (input: {
+      title: string;
+      kind: CareKind;
+      petIds: string[];
+      intervalDays: number | null;
+      nextDueOn: string;
+      notes: string;
+    }) => {
+      const title = input.title.trim();
+      if (!title || !input.nextDueOn) {
+        return;
+      }
+
+      const item: CareItem = {
+        id: createId(),
+        title,
+        kind: input.kind,
+        petIds: input.petIds,
+        intervalDays:
+          input.intervalDays && input.intervalDays > 0 ? Math.round(input.intervalDays) : null,
+        nextDueOn: input.nextDueOn,
+        notes: input.notes.trim(),
+        createdAt: new Date().toISOString(),
+        status: "active",
+      };
+
+      updateTaskStore((current) => ({
+        ...current,
+        careItems: [item, ...current.careItems],
+      }));
+    },
+    [],
+  );
+
+  const completeCareItem = useCallback(
+    (careItemId: string, chosenNextDue?: string) => {
+      updateTaskStore((current) => {
+        const item = current.careItems.find((care) => care.id === careItemId);
+        if (!item || item.status !== "active") {
+          return current;
+        }
+
+        if (!item.intervalDays && !chosenNextDue) {
+          return current;
+        }
+
+        return {
+          ...current,
+          careLogs: [
+            {
+              id: createId(),
+              careItemId,
+              completedOn: today,
+              completedAt: new Date().toISOString(),
+              previousNextDueOn: item.nextDueOn,
+            },
+            ...current.careLogs,
+          ],
+          careItems: current.careItems.map((care) =>
+            care.id === careItemId
+              ? { ...care, nextDueOn: nextDueAfterCompletion(care, today, chosenNextDue) }
+              : care,
+          ),
+        };
+      });
+    },
+    [today],
+  );
+
+  const undoCareItem = useCallback((careItemId: string) => {
+    updateTaskStore((current) => {
+      const latest = current.careLogs.find((log) => log.careItemId === careItemId);
+      if (!latest) {
+        return current;
+      }
+
+      return {
+        ...current,
+        careLogs: current.careLogs.filter((log) => log.id !== latest.id),
+        careItems: current.careItems.map((care) =>
+          care.id === careItemId
+            ? { ...care, nextDueOn: latest.previousNextDueOn ?? latest.completedOn }
+            : care,
+        ),
+      };
+    });
+  }, []);
+
+  const archiveCareItem = useCallback((careItemId: string) => {
+    updateTaskStore((current) => ({
+      ...current,
+      careItems: current.careItems.map((item) =>
+        item.id === careItemId ? { ...item, status: "archived" } : item,
+      ),
+    }));
+  }, []);
+
+  const addFamilyDate = useCallback(
+    (input: { title: string; date: string; repeatYearly: boolean; notes: string }) => {
+      const title = input.title.trim();
+      if (!title || !input.date) {
+        return;
+      }
+
+      const item: FamilyDate = {
+        id: createId(),
+        title,
+        date: input.date,
+        repeatYearly: input.repeatYearly,
+        notes: input.notes.trim(),
+        createdAt: new Date().toISOString(),
+      };
+
+      updateTaskStore((current) => ({
+        ...current,
+        familyDates: [item, ...current.familyDates],
+      }));
+    },
+    [],
+  );
+
+  const removeFamilyDate = useCallback((familyDateId: string) => {
+    updateTaskStore((current) => ({
+      ...current,
+      familyDates: current.familyDates.filter((item) => item.id !== familyDateId),
+    }));
+  }, []);
+
   const clearNewBadge = useCallback(() => clearBadgeToast(), []);
 
   const value = useMemo<TaskContextValue>(
@@ -492,6 +674,14 @@ export function TaskProvider({ children }: { children: ReactNode }) {
       resumeGoal,
       archiveGoal,
       restoreGoal,
+      addPet,
+      archivePet,
+      addCareItem,
+      completeCareItem,
+      undoCareItem,
+      archiveCareItem,
+      addFamilyDate,
+      removeFamilyDate,
       newBadgeId,
       clearNewBadge,
     }),
@@ -524,6 +714,14 @@ export function TaskProvider({ children }: { children: ReactNode }) {
       resumeGoal,
       archiveGoal,
       restoreGoal,
+      addPet,
+      archivePet,
+      addCareItem,
+      completeCareItem,
+      undoCareItem,
+      archiveCareItem,
+      addFamilyDate,
+      removeFamilyDate,
       newBadgeId,
       clearNewBadge,
     ],

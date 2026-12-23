@@ -5,9 +5,11 @@ import { Check, ChevronRight, Flame, Heart, ListChecks, Trophy, Utensils } from 
 import { AreaIcon } from "@/components/ui/area-icon";
 import { AvatarMark } from "@/components/ui/avatar-mark";
 import { EmptyState } from "@/components/ui/empty-state";
+import { CalendarEvents } from "@/components/calendar/calendar-events";
 import { HabitList } from "@/components/today/habit-list";
 import { useProfile } from "@/components/profile/profile-provider";
 import { useTasks } from "@/components/tasks/task-provider";
+import { careDueState, familyDateOccursOn, lastCareLog, nextFamilyOccurrence, upcomingFamilyDates } from "@/lib/care";
 import { BADGES, goalProgress } from "@/lib/habits";
 import { AREA_MARKS } from "@/lib/area-marks";
 import { formatLongDate } from "@/lib/dates";
@@ -29,6 +31,7 @@ export function TodayBoard() {
     tasks,
     completeTask,
     undoTask,
+    completeCareItem,
     isCompleteToday,
     isOverdue,
     setAddOpen,
@@ -51,6 +54,10 @@ export function TodayBoard() {
   const todayAreas = TODAY_AREA_ORDER.map(
     (name) => LIFE_AREAS.find((area) => area.name === name) ?? { name, hint: "" },
   );
+  const dueCare = store.careItems.filter(
+    (item) => item.status === "active" && careDueState(item, today) !== "upcoming",
+  );
+  const familySoon = upcomingFamilyDates(store.familyDates, today, 7);
 
   return (
     <>
@@ -71,7 +78,13 @@ export function TodayBoard() {
         {todayAreas.map((area) => (
           <li key={area.name}>
             <Link
-              href={`/planner?area=${encodeURIComponent(area.name)}`}
+              href={
+                area.name === "Pets"
+                  ? "/pets"
+                  : area.name === "Family"
+                    ? "/family"
+                    : `/planner?area=${encodeURIComponent(area.name)}`
+              }
               className="area-tile flex flex-col items-center gap-1.5 rounded-[1.35rem] px-1 py-2.5 text-center"
             >
               <AreaIcon area={area.name} size="md" />
@@ -314,6 +327,61 @@ export function TodayBoard() {
           </ul>
         )}
       </section>
+
+      {dueCare.length > 0 || familySoon.length > 0 ? (
+        <section className="surface-card mt-4 rounded-[1.6rem] p-4">
+          <h2 className="font-serif text-xl">Care and family</h2>
+          {dueCare.length > 0 ? (
+            <ul className="mt-3 space-y-2">
+              {dueCare.map((item) => {
+                const last = lastCareLog(store.careLogs, item.id);
+                return (
+                  <li key={item.id} className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="font-semibold">{item.title}</p>
+                      <p className="text-xs text-muted">
+                        {careDueState(item, today) === "overdue" ? "Overdue" : "Due today"}
+                        {last ? ` · last done ${formatLongDate(last.completedOn)}` : ""}
+                        {!item.intervalDays ? " · set the next date on Pets" : ""}
+                      </p>
+                    </div>
+                    {item.intervalDays ? (
+                      <button
+                        type="button"
+                        onClick={() => completeCareItem(item.id)}
+                        className="text-sm font-semibold text-green-700"
+                      >
+                        Done
+                      </button>
+                    ) : (
+                      <Link href="/pets" className="text-sm font-semibold text-green-700">
+                        Open
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+          {familySoon.length > 0 ? (
+            <ul className="mt-3 space-y-2">
+              {familySoon.map((item) => (
+                <li key={item.id}>
+                  <p className="font-semibold">{item.title}</p>
+                  <p className="text-xs text-muted">
+                    {familyDateOccursOn(item, today)
+                      ? "Today"
+                      : formatLongDate(nextFamilyOccurrence(item, today))}
+                    {item.repeatYearly ? " · Every year" : ""}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
+      ) : null}
+
+      <CalendarEvents compact />
 
       <div className="mt-4">
         <HabitList />

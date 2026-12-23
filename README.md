@@ -22,6 +22,9 @@ This repository currently has:
 - Habits with yes/no or numeric daily check-ins, optional links to goals
 - Goals with recorded progress, pause, and archive
 - Automatic badges that unlock once from saved activity. Missed days do not remove a badge that was already earned.
+- Pet profiles, care items with last done and next due, and family dates. Medical intervals stay blank until you set them.
+- Progress ranges for this week, this month, and the last 30 days, with an activity heatmap from saved records.
+- Google Calendar connect and disconnect on Me. Tokens stay in httpOnly cookies. Until OAuth is configured and connected, no calendar events are shown.
 
 Restore of a backup file is later. Monthly tasks due on the 29th to 31st use the last day of shorter months. A missed repeat shows once as overdue. Editing a repeat keeps earlier planned days on the old rule.
 
@@ -29,13 +32,14 @@ On the iPhone, stay on the same Wi-Fi as this Mac and open the Mac’s local add
 
 ## Later connections
 
-Daynexo does not connect to other apps yet. Planned later:
+Google Calendar can be connected after a Google OAuth client is added on the server. See `.env.example`. Until that client exists, or until you connect, Daynexo shows no calendar events.
 
-- Google Calendar, so planned events can sit beside tasks
+Still planned later:
+
 - Activity data such as steps and calories from a fitness app
 - MCP connections, so Daynexo can retrieve that outside data when those integrations exist
 
-Until then, Today, Planner, and Progress use only records saved on this device. No calendar events, step counts, or calorie numbers are invented.
+Today, Planner, and Progress use records saved on this device, plus Google Calendar events only after a real connection. No calendar events, step counts, or calorie numbers are invented.
 
 ## Run locally
 
@@ -44,3 +48,5 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000). If that port is already in use, run `npm run dev -- --port 3001`.
+
+To try Google Calendar, copy `.env.example` to `.env.local`, add the OAuth client values, and register the same redirect URI in Google Cloud. Then restart the dev server.

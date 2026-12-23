@@ -107,6 +107,7 @@ function longestStreak(store: TaskStore, today: string): number {
   const days = new Set([
     ...store.completions.map((completion) => completion.completedOn),
     ...store.habitEntries.filter((entry) => entry.value > 0).map((entry) => entry.date),
+    ...store.careLogs.map((log) => log.completedOn),
   ]);
   let best = 0;
   let run = 0;

@@ -28,7 +28,13 @@ export function AreasBoard() {
           return (
             <li key={area.name}>
               <Link
-                href={`/planner?area=${encodeURIComponent(area.name)}`}
+                href={
+                  area.name === "Pets"
+                    ? "/pets"
+                    : area.name === "Family"
+                      ? "/family"
+                      : `/planner?area=${encodeURIComponent(area.name)}`
+                }
                 className="surface-card block rounded-3xl px-4 py-4 transition-transform hover:-translate-y-0.5"
               >
                 <div className="flex items-start gap-3">

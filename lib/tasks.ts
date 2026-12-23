@@ -1,3 +1,13 @@
+import {
+  normalizeCareItems,
+  normalizeCareLogs,
+  normalizeFamilyDates,
+  normalizePets,
+  type CareItem,
+  type CareLog,
+  type FamilyDate,
+  type PetProfile,
+} from "@/lib/care";
 import { addDays, daysBetween, daysInMonth, parseLocalDate } from "@/lib/dates";
 
 export const TASK_STORE_KEY = "daynexo.tasks.v1";
@@ -103,6 +113,10 @@ export type TaskStore = {
   habitEntries: HabitEntry[];
   goals: Goal[];
   badges: BadgeUnlock[];
+  pets: PetProfile[];
+  careItems: CareItem[];
+  careLogs: CareLog[];
+  familyDates: FamilyDate[];
 };
 
 export const EMPTY_STORE: TaskStore = {
@@ -112,6 +126,10 @@ export const EMPTY_STORE: TaskStore = {
   habitEntries: [],
   goals: [],
   badges: [],
+  pets: [],
+  careItems: [],
+  careLogs: [],
+  familyDates: [],
 };
 
 export function createId(): string {
@@ -161,6 +179,10 @@ export function readStore(): TaskStore {
       habitEntries: Array.isArray(parsed.habitEntries) ? parsed.habitEntries : [],
       goals: Array.isArray(parsed.goals) ? parsed.goals : [],
       badges: Array.isArray(parsed.badges) ? parsed.badges : [],
+      pets: normalizePets(parsed.pets),
+      careItems: normalizeCareItems(parsed.careItems),
+      careLogs: normalizeCareLogs(parsed.careLogs),
+      familyDates: normalizeFamilyDates(parsed.familyDates),
     };
 
     if (legacy) {

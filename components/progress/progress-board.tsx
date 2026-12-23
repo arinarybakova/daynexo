@@ -1,13 +1,27 @@
 "use client";
 
+import { useState } from "react";
 import { AreaIcon } from "@/components/ui/area-icon";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeading } from "@/components/ui/page-heading";
 import { useTasks } from "@/components/tasks/task-provider";
-import { addDays, formatLongDate, formatShortDate, startOfWeek } from "@/lib/dates";
+import { formatLongDate, formatShortDate } from "@/lib/dates";
 import { BADGES, goalProgress, habitDoneOn } from "@/lib/habits";
-import { currentStreak, weekPlanStats } from "@/lib/progress";
+import {
+  activityByDay,
+  completionsInRange,
+  currentStreak,
+  rangeBounds,
+  weekPlanStats,
+  type ProgressRange,
+} from "@/lib/progress";
 import { AREAS, todayTasks, type AreaName } from "@/lib/tasks";
+
+const RANGE_OPTIONS: { id: ProgressRange; label: string }[] = [
+  { id: "week", label: "This week" },
+  { id: "month", label: "This month" },
+  { id: "30days", label: "Last 30 days" },
+];
 
 function BadgeCollection({
   unlockedIds,
@@ -52,34 +66,36 @@ function BadgeCollection({
 
 export function ProgressBoard() {
   const { store, today } = useTasks();
+  const [range, setRange] = useState<ProgressRange>("week");
   const dueToday = todayTasks(store, today);
   const doneToday = dueToday.filter((task) =>
     store.completions.some(
       (completion) => completion.taskId === task.id && completion.completedOn === today,
     ),
   ).length;
-  const weekStart = startOfWeek(today);
-  const weekEnd = addDays(weekStart, 6);
   const week = weekPlanStats(store, today);
   const streak = currentStreak(store, today);
-  const weekdayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  const dayCounts = week.days.map(
-    (day) => store.completions.filter((completion) => completion.completedOn === day).length,
-  );
-  const maxDayCount = Math.max(1, ...dayCounts);
-  const weekCompletions = store.completions
-    .filter(
-      (completion) => completion.completedOn >= weekStart && completion.completedOn <= weekEnd,
-    )
+  const bounds = rangeBounds(today, range);
+  const rangeDays = activityByDay(store, bounds.start, bounds.end);
+  const maxDayCount = Math.max(1, ...rangeDays.map((item) => item.count));
+  const rangeCompletions = completionsInRange(store, bounds.start, bounds.end)
     .slice()
     .sort((left, right) => right.completedAt.localeCompare(left.completedAt));
   const areaCounts = AREAS.map((area) => {
-    const count = weekCompletions.filter((completion) => {
+    const count = rangeCompletions.filter((completion) => {
       const task = store.tasks.find((item) => item.id === completion.taskId);
       return task?.area === area;
     }).length;
     return { area, count };
   }).filter((item) => item.count > 0);
+  const careCompletions = store.careLogs.filter(
+    (log) => log.completedOn >= bounds.start && log.completedOn <= bounds.end,
+  ).length;
+  const habitDays = store.habitEntries.filter(
+    (entry) => entry.value > 0 && entry.date >= bounds.start && entry.date <= bounds.end,
+  ).length;
+  const rangeLabel =
+    range === "week" ? "this week" : range === "month" ? "this month" : "the last 30 days";
 
   const habitsDoneToday = store.habits.filter(
     (habit) => habit.status === "active" && habitDoneOn(habit, store.habitEntries, today),
@@ -94,18 +110,20 @@ export function ProgressBoard() {
     store.tasks.length === 0 &&
     store.completions.length === 0 &&
     store.habits.length === 0 &&
-    store.goals.length === 0
+    store.goals.length === 0 &&
+    store.careItems.length === 0 &&
+    store.familyDates.length === 0
   ) {
     return (
       <>
         <PageHeading
           eyebrow="Progress"
           title="Weekly Progress"
-          body="Progress uses recorded tasks, habits, and goals only. No sample streaks or invented charts are shown."
+          body="Progress uses recorded tasks, habits, goals, and care only. No sample streaks or invented charts are shown."
         />
         <EmptyState
           title="Nothing to measure yet"
-          body="Add a task, habit, or goal. Counts appear from your own records."
+          body="Add a task, habit, goal, or care item. Counts appear from your own records."
           icon="chart"
         />
         <BadgeCollection unlockedIds={unlockedIds} badges={store.badges} />
@@ -118,8 +136,21 @@ export function ProgressBoard() {
       <PageHeading
         eyebrow="Progress"
         title="Weekly Progress"
-        body="These counts come from tasks, habits, and goals stored on this device."
+        body="These counts come from tasks, habits, goals, and care stored on this device."
       />
+
+      <div className="segmented-tabs mb-4">
+        {RANGE_OPTIONS.map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            aria-pressed={range === option.id}
+            onClick={() => setRange(option.id)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
 
       <section className="surface-card mb-4 rounded-[1.6rem] p-4">
         <div className="flex items-end justify-between gap-3">
@@ -131,21 +162,61 @@ export function ProgressBoard() {
           </div>
           <p className="font-serif text-3xl text-green-700">{week.percent}%</p>
         </div>
-        <div className="mt-4 flex h-28 items-end gap-2">
-          {dayCounts.map((count, index) => (
-            <div key={week.days[index]} className="flex flex-1 flex-col items-center gap-1">
-              <div
-                className={`w-full rounded-t-xl ${
-                  count === 0 ? "bg-beige-100" : index >= 5 ? "bg-purple-600" : "bg-green-700"
-                }`}
-                style={{ height: count === 0 ? "8px" : `${Math.max(16, (count / maxDayCount) * 88)}px` }}
-              />
-              <span className="text-[10px] text-muted">{weekdayLabels[index]}</span>
-            </div>
-          ))}
-        </div>
         <p className="mt-3 text-sm text-muted">
-          Current streak: {streak} {streak === 1 ? "day" : "days"} with at least one completion
+          Current streak: {streak} {streak === 1 ? "day" : "days"} with at least one saved task, habit, or care record
+        </p>
+      </section>
+
+      <section className="surface-card mb-4 rounded-[1.6rem] p-4">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold">Activity in {rangeLabel}</p>
+            <p className="text-sm text-muted">
+              {formatLongDate(bounds.start)} to {formatLongDate(bounds.end)}
+            </p>
+          </div>
+        </div>
+        {range === "week" ? (
+          <div className="mt-4 flex h-28 items-end gap-2">
+            {rangeDays.map((item, index) => (
+              <div key={item.day} className="flex flex-1 flex-col items-center gap-1">
+                <div
+                  className={`w-full rounded-t-xl ${
+                    item.count === 0 ? "bg-beige-100" : index >= 5 ? "bg-purple-600" : "bg-green-700"
+                  }`}
+                  style={{
+                    height: item.count === 0 ? "8px" : `${Math.max(16, (item.count / maxDayCount) * 88)}px`,
+                  }}
+                />
+                <span className="text-[10px] text-muted">
+                  {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][index]}
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-4 grid grid-cols-7 gap-1">
+            {rangeDays.map((item) => (
+              <div
+                key={item.day}
+                title={`${formatShortDate(item.day)} · ${item.count}`}
+                className="aspect-square rounded-md"
+                style={{
+                  background:
+                    item.count === 0
+                      ? "#F3EDE0"
+                      : item.count === 1
+                        ? "#C9E6D0"
+                        : item.count === 2
+                          ? "#7FBF90"
+                          : "#4f9a62",
+                }}
+              />
+            ))}
+          </div>
+        )}
+        <p className="mt-3 text-sm text-muted">
+          Each mark is a saved task completion, habit check-in, or care record on that day.
         </p>
       </section>
 
@@ -166,11 +237,21 @@ export function ProgressBoard() {
           </div>
         </section>
         <section className="surface-card rounded-3xl p-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-green-700">This week</p>
-          <p className="mt-2 font-serif text-3xl">{weekCompletions.length}</p>
-          <p className="mt-1 text-sm text-muted">
-            Completions from {formatLongDate(weekStart)} to {formatLongDate(weekEnd)}
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-green-700">
+            Completions
           </p>
+          <p className="mt-2 font-serif text-3xl">{rangeCompletions.length}</p>
+          <p className="mt-1 text-sm text-muted">Task completions in {rangeLabel}</p>
+        </section>
+        <section className="surface-card rounded-3xl p-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-green-700">Pet care</p>
+          <p className="mt-2 font-serif text-3xl">{careCompletions}</p>
+          <p className="mt-1 text-sm text-muted">Care records in {rangeLabel}</p>
+        </section>
+        <section className="surface-card rounded-3xl p-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-purple-600">Habits</p>
+          <p className="mt-2 font-serif text-3xl">{habitDays}</p>
+          <p className="mt-1 text-sm text-muted">Habit check-ins in {rangeLabel}</p>
         </section>
       </div>
 
@@ -222,11 +303,11 @@ export function ProgressBoard() {
       <BadgeCollection unlockedIds={unlockedIds} badges={store.badges} />
 
       <section className="mt-5">
-        <h2 className="font-serif text-2xl">This week by area</h2>
+        <h2 className="font-serif text-2xl">By area in {rangeLabel}</h2>
         {areaCounts.length === 0 ? (
           <div className="mt-3">
             <EmptyState
-              title="No completions this week"
+              title={`No completions in ${rangeLabel}`}
               body="Checked-off tasks will show here by area."
               icon="chart"
             />
@@ -253,23 +334,20 @@ export function ProgressBoard() {
 
       <section className="mt-5">
         <h2 className="font-serif text-2xl">Recent completions</h2>
-        {weekCompletions.length === 0 ? (
+        {rangeCompletions.length === 0 ? (
           <div className="mt-3">
             <EmptyState
-              title="Nothing completed this week"
+              title={`Nothing completed in ${rangeLabel}`}
               body="Complete a task on Today to record it here."
               icon="chart"
             />
           </div>
         ) : (
           <ul className="mt-3 space-y-2">
-            {weekCompletions.map((completion) => {
+            {rangeCompletions.map((completion) => {
               const task = store.tasks.find((item) => item.id === completion.taskId);
               return (
-                <li
-                  key={completion.id}
-                  className="surface-card rounded-3xl p-4"
-                >
+                <li key={completion.id} className="surface-card rounded-3xl p-4">
                   <p className="font-semibold">{task?.title ?? "Removed task"}</p>
                   <p className="mt-1 text-sm text-muted">
                     {(task?.area as AreaName | undefined) ?? "Unknown area"} ·{" "}

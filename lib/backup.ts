@@ -2,7 +2,7 @@ import { TASK_STORE_KEY, type TaskStore } from "@/lib/tasks";
 
 export type BackupFile = {
   app: "daynexo";
-  version: 2;
+  version: 3;
   exportedAt: string;
   storeKey: typeof TASK_STORE_KEY;
   tasks: TaskStore["tasks"];
@@ -11,12 +11,16 @@ export type BackupFile = {
   habitEntries: TaskStore["habitEntries"];
   goals: TaskStore["goals"];
   badges: TaskStore["badges"];
+  pets: TaskStore["pets"];
+  careItems: TaskStore["careItems"];
+  careLogs: TaskStore["careLogs"];
+  familyDates: TaskStore["familyDates"];
 };
 
 export function buildBackup(store: TaskStore, exportedAt: string): BackupFile {
   return {
     app: "daynexo",
-    version: 2,
+    version: 3,
     exportedAt,
     storeKey: TASK_STORE_KEY,
     tasks: store.tasks,
@@ -25,6 +29,10 @@ export function buildBackup(store: TaskStore, exportedAt: string): BackupFile {
     habitEntries: store.habitEntries,
     goals: store.goals,
     badges: store.badges,
+    pets: store.pets,
+    careItems: store.careItems,
+    careLogs: store.careLogs,
+    familyDates: store.familyDates,
   };
 }
 
