@@ -19,6 +19,7 @@ This repository currently has:
 - Backup export from Settings
 - Empty states with no sample statistics
 - Visual makeover toward the personal dashboard mockup: centred Daynexo header, Today area tiles, weekly ring, task cards, Planner calendar with category chips and selected-day summary, Progress bars from saved completions, and Me with Goals, Achievements, and Profile. Counts come from saved records only. Calories stay unconnected until an activity source exists.
+- Illustrated boy and girl avatars on Today, Planner, Me, and the header. The chosen avatar stays on this device. Photo upload is still later.
 - Habits with yes/no or numeric daily check-ins, optional links to goals
 - Goals with recorded progress, pause, and archive
 - Automatic badges that unlock once from saved activity. Missed days do not remove a badge that was already earned.

@@ -19,7 +19,7 @@ export function ProfileSettings() {
             {profile.displayName || "Your profile"}
           </h2>
           <p className="mt-1 text-sm text-muted">
-            Choose an avatar for this device. Photo upload comes later.
+            Choose a cute illustrated boy or girl avatar for this device. Photo upload comes later.
           </p>
         </div>
       </div>
@@ -48,24 +48,24 @@ export function ProfileSettings() {
         </button>
       </div>
 
-      <p className="mt-5 text-sm font-semibold">Choose an avatar</p>
-      <ul className="mt-3 flex gap-2 overflow-x-auto pb-1">
+      <p className="mt-5 text-sm font-semibold">Choose a cute avatar</p>
+      <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
         {AVATARS.map((avatar) => {
           const selected = profile.avatarId === avatar.id;
           return (
-            <li key={avatar.id} className="shrink-0">
+            <li key={avatar.id}>
               <button
                 type="button"
                 aria-pressed={selected}
                 aria-label={`Choose ${avatar.label} avatar`}
                 onClick={() => setAvatarId(avatar.id)}
-                className={`relative flex w-[4.6rem] flex-col items-center gap-2 rounded-2xl border px-2 py-3 transition-colors ${
+                className={`relative flex w-full flex-col items-center gap-2 rounded-[1.35rem] border px-2 py-3 transition-colors ${
                   selected
                     ? "border-green-700 bg-green-100"
                     : "border-line bg-background hover:bg-beige-100"
                 }`}
               >
-                <AvatarMark avatarId={avatar.id} size="md" />
+                <AvatarMark avatarId={avatar.id} size="md" shape="tile" />
                 <span className="text-xs font-semibold">{avatar.label}</span>
                 {selected ? (
                   <span className="absolute right-1.5 top-1.5 grid h-4 w-4 place-items-center rounded-full bg-green-700 text-[10px] text-white">
